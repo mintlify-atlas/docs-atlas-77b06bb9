@@ -1,0 +1,297 @@
+---
+title: Advanced AI Agents
+description: Complex multi-agent workflows and production-ready applications
+icon: robot
+---
+
+Advanced agents represent sophisticated AI systems with multiple specialized agents, complex workflows, and production-ready features. These projects demonstrate enterprise-level capabilities for research, analysis, automation, and decision-making.
+
+## What Makes Them Advanced?
+
+<CardGroup cols={2}>
+  <Card title="Multi-Agent Systems" icon="users">
+    Coordinated teams of specialized agents working together
+  </Card>
+  
+  <Card title="Complex Workflows" icon="diagram-project">
+    Multi-stage pipelines with branching logic and error handling
+  </Card>
+  
+  <Card title="Production Features" icon="gears">
+    Observability, error handling, and scalability built-in
+  </Card>
+  
+  <Card title="Real Business Value" icon="chart-line">
+    Solve complex problems that directly impact business outcomes
+  </Card>
+</CardGroup>
+
+## All Advanced Agent Projects
+
+<CardGroup cols={2}>
+  
+  
+  <Card title="Candidate Analyser" icon="user-check" href="/examples/advanced/candidate-analyzer">
+    Candilyzer recruitment system analyzing resumes, skills, and cultural fit with multi-stage evaluation.
+  </Card>
+  
+  
+  
+  <Card title="Conference Talk Abstract Generator" icon="podium" href="/examples/advanced/conference-talk-generator">
+    KubeCon talk RAG application with URL extraction, data crawling, and abstract generation pipeline.
+  </Card>
+  
+  
+  <Card title="Deep Researcher Agent" icon="magnifying-glass-chart" href="/examples/advanced/deep-researcher">
+    Multi-stage research workflow with searcher, analyst, and writer agents automating comprehensive research.
+  </Card>
+  
+  
+  <Card title="Job Finder Agent" icon="briefcase" href="/examples/advanced/job-finder">
+    LinkedIn profile analysis with domain classification and Y Combinator job board matching.
+  </Card>
+  
+  <Card title="Meeting Assistant Agent" icon="calendar-days" href="/examples/advanced/meeting-assistant">
+    Meeting automation with transcription, summarization, action item extraction, and follow-up scheduling.
+  </Card>
+  
+  
+  
+  
+  <Card title="Trend Analyzer Agent" icon="chart-line" href="/examples/advanced/trend-analyzer">
+    Market trend analysis with data collection, pattern detection, and forecasting across multiple sources.
+  </Card>
+</CardGroup>
+
+## Multi-Agent Architecture Patterns
+
+### Workflow Pattern
+
+Sequential processing with specialized agents:
+
+```python
+class ResearchWorkflow(Workflow):
+    searcher: Agent      # Gathers information
+    analyst: Agent       # Analyzes findings  
+    writer: Agent        # Produces report
+    
+    def run(self, topic: str):
+        data = self.searcher.search(topic)
+        insights = self.analyst.analyze(data)
+        return self.writer.write_report(insights)
+```
+
+**Used in:** Deep Researcher, Conference Talk Generator
+
+### Committee Pattern
+
+Parallel analysis with consensus building:
+
+```python
+class InvestmentCommittee:
+    value_analyst: Agent
+    growth_analyst: Agent
+    risk_analyst: Agent
+    moderator: Agent
+    
+    def evaluate(self, company: str):
+        opinions = parallel_run([
+            self.value_analyst.analyze(company),
+            self.growth_analyst.analyze(company),
+            self.risk_analyst.analyze(company)
+        ])
+        return self.moderator.synthesize(opinions)
+```
+
+**Used in:** AI Hedge Fund, Finance Research Agent
+
+### Orchestrator Pattern
+
+Dynamic agent selection and routing:
+
+```python
+class ContentOrchestrator:
+    research_agent: Agent
+    writing_agent: Agent
+    seo_agent: Agent
+    
+    def create_content(self, topic: str):
+        # Orchestrator decides which agents to use
+        if needs_research(topic):
+            data = self.research_agent.gather(topic)
+        content = self.writing_agent.create(data)
+        return self.seo_agent.optimize(content)
+```
+
+**Used in:** Content Team Agent, Smart GTM Agent
+
+## Key Features
+
+### Production-Ready Components
+
+<Accordion title="Observability & Monitoring">
+  - **Request tracing** with Arize Phoenix or LangSmith
+  - **Performance metrics** (latency, token usage)
+  - **Error tracking** and alerting
+  - **Usage analytics** and dashboards
+</Accordion>
+
+<Accordion title="Error Handling">
+  - **Retry mechanisms** with exponential backoff
+  - **Fallback strategies** for failed agents
+  - **Graceful degradation** when services unavailable
+  - **Validation** of agent outputs
+</Accordion>
+
+<Accordion title="Scalability">
+  - **Parallel execution** of independent tasks
+  - **Rate limiting** and quota management
+  - **Caching** of expensive operations
+  - **Async workflows** for non-blocking execution
+</Accordion>
+
+<Accordion title="User Experience">
+  - **Streaming responses** for real-time feedback
+  - **Progress indicators** for long-running tasks
+  - **Interactive UIs** with Streamlit or FastAPI
+  - **Export capabilities** (PDF, JSON, CSV)
+</Accordion>
+
+## Use Case Categories
+
+### Financial Services
+- **AI Hedge Fund** - Trading and investment
+- **Finance Research Agent** - Investment analysis
+- **Finance Service Agent** - Advisory services
+
+### Recruitment & HR
+- **Candidate Analyser** - Resume screening
+- **Job Finder Agent** - Job matching
+
+### Content & Marketing
+- **Content Team Agent** - SEO content
+- **Smart GTM Agent** - Go-to-market strategy
+- **Conference CFP Generator** - Proposal writing
+
+### Research & Analysis
+- **Deep Researcher Agent** - Comprehensive research
+- **Trend Analyzer Agent** - Market trends
+- **Startup Idea Validator** - Feasibility analysis
+
+### Automation
+- **Meeting Assistant Agent** - Meeting management
+- **Price Monitoring Agent** - Price tracking
+
+## Technical Requirements
+
+Advanced agents typically need:
+
+### Infrastructure
+- **Python 3.10+** with async support
+- **Multiple API keys** (LLMs, tools, data sources)
+- **Database** for storage (PostgreSQL, MongoDB)
+- **Queue system** for async tasks (Celery, Redis)
+
+### Services
+- **Web scraping** (Scrapegraph, Bright Data)
+- **Search APIs** (Serp API, Tavily)
+- **Data sources** (Financial APIs, job boards)
+- **Monitoring** (Arize Phoenix, DataDog)
+
+### Development
+- **Version control** with Git
+- **Testing framework** (pytest)
+- **CI/CD pipeline** for deployment
+- **Documentation** (code and user docs)
+
+## Getting Started
+
+<Steps>
+  <Step title="Choose Your Domain">
+    Select an advanced agent matching your business needs
+  </Step>
+  
+  <Step title="Review Architecture">
+    Understand the multi-agent workflow and data flow
+  </Step>
+  
+  <Step title="Set Up Infrastructure">
+    Configure databases, APIs, and monitoring tools
+  </Step>
+  
+  <Step title="Configure All Services">
+    Gather and set up all required API keys and credentials
+  </Step>
+  
+  <Step title="Test Components">
+    Verify each agent works independently before integration
+  </Step>
+  
+  <Step title="Deploy and Monitor">
+    Run in production with observability and alerting
+  </Step>
+</Steps>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Start Simple" icon="seedling">
+    Begin with a single-agent version before adding complexity
+  </Card>
+  
+  <Card title="Monitor Everything" icon="chart-line">
+    Track performance, costs, and errors from day one
+  </Card>
+  
+  <Card title="Handle Failures" icon="shield">
+    Implement retries, fallbacks, and graceful degradation
+  </Card>
+  
+  <Card title="Optimize Costs" icon="dollar-sign">
+    Cache results, batch requests, and use appropriate models
+  </Card>
+  
+  <Card title="Test Thoroughly" icon="vial">
+    Unit test agents, integration test workflows
+  </Card>
+  
+  <Card title="Document Well" icon="book">
+    Maintain clear docs for setup, usage, and troubleshooting
+  </Card>
+</CardGroup>
+
+## Performance Considerations
+
+### Latency Optimization
+- **Parallel execution** of independent agents
+- **Streaming outputs** for early feedback
+- **Caching** frequently accessed data
+- **Async operations** for I/O-bound tasks
+
+### Cost Management
+- **Model selection** (use smaller models where appropriate)
+- **Token optimization** (efficient prompts)
+- **Rate limiting** to prevent runaway costs
+- **Budget alerts** and monitoring
+
+### Reliability
+- **Circuit breakers** for failing services
+- **Health checks** for all components
+- **Backup systems** for critical paths
+- **Data validation** at every step
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Learn from Examples" icon="book-open" href="/examples/advanced/deep-researcher">
+    Study the Deep Researcher Agent as a reference implementation
+  </Card>
+  
+  <Card title="Join Community" icon="users" href="https://github.com/Arindam200/awesome-ai-apps">
+    Connect with other developers building advanced agents
+  </Card>
+  
+  <Card title="Contribute" icon="code-pull-request" href="https://github.com/Arindam200/awesome-ai-apps/blob/main/CONTRIBUTING.md">
+    Share your own advanced agent projects
+  </Card>
+</CardGroup>

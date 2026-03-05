@@ -1,0 +1,405 @@
+---
+title: Prerequisites
+description: System requirements and setup needed to run the AI agent examples
+---
+
+# Prerequisites
+
+Before you start building with the Awesome AI Apps examples, make sure your development environment meets these requirements.
+
+## System Requirements
+
+### Python Version
+
+All projects require **Python 3.10 or higher**. Many newer projects recommend **Python 3.11+** for better performance and features.
+
+<CodeGroup>
+```bash Check Your Version
+python --version
+# or
+python3 --version
+```
+
+```bash Expected Output
+Python 3.11.x  # or 3.10.x, 3.12.x
+```
+</CodeGroup>
+
+<Note>
+  If you have multiple Python versions installed, you may need to use `python3.10` or `python3.11` explicitly instead of just `python`.
+</Note>
+
+### Git
+
+You'll need Git to clone the repository:
+
+```bash
+git --version
+```
+
+If you don't have Git installed, download it from [git-scm.com](https://git-scm.com/).
+
+## Package Managers
+
+You'll need a Python package manager to install dependencies. Choose one:
+
+### Option 1: pip (Standard)
+
+`pip` comes bundled with Python. Verify it's installed:
+
+```bash
+pip --version
+# or
+pip3 --version
+```
+
+### Option 2: uv (Recommended)
+
+`uv` is a **significantly faster** Python package installer. We recommend using it for all projects.
+
+<Steps>
+  <Step title="Install uv">
+    ```bash
+    pip install uv
+    ```
+  </Step>
+  
+  <Step title="Verify Installation">
+    ```bash
+    uv --version
+    ```
+  </Step>
+</Steps>
+
+<Card title="Why uv?" icon="bolt">
+  `uv` is 10-100x faster than `pip` for package installation. For projects with many dependencies, this can save significant time during setup.
+</Card>
+
+## API Keys
+
+Most projects require API keys from various AI and service providers. Here are the most commonly used:
+
+### Required for Most Examples
+
+<AccordionGroup>
+  <Accordion title="Nebius API Key" icon="key" defaultOpen>
+    **Used in**: 50+ examples across all categories
+    
+    Nebius Token Factory is the primary AI inference provider used throughout this collection.
+
+    **Get your key:**
+    1. Visit [Nebius Token Factory](https://studio.nebius.ai/)
+    2. Sign up for a free account
+    3. Navigate to API Keys in your dashboard
+    4. Generate a new API key
+
+    **Add to .env:**
+    ```bash
+    NEBIUS_API_KEY=your_api_key_here
+    ```
+
+    **Models available:**
+    - `meta-llama/Llama-3.3-70B-Instruct`
+    - `Qwen/Qwen3-30B-A3B`
+    - `deepseek-ai/DeepSeek-V3-0324`
+    - And many more
+  </Accordion>
+
+  <Accordion title="OpenAI API Key" icon="key">
+    **Used in**: OpenAI SDK examples, some RAG applications
+
+    **Get your key:**
+    1. Visit [OpenAI Platform](https://platform.openai.com/)
+    2. Sign up and add billing
+    3. Go to API Keys section
+    4. Create a new secret key
+
+    **Add to .env:**
+    ```bash
+    OPENAI_API_KEY=sk-...
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Project-Specific API Keys
+
+Depending on which examples you run, you may need additional API keys:
+
+<Tabs>
+  <Tab title="Memory Agents">
+    **GibsonAI Memori API Key**
+    
+    Used for persistent memory in 12+ memory agent examples.
+
+    ```bash
+    MEMORI_API_KEY=your_memori_key
+    ```
+
+    Get it from: [GibsonAI](https://gibsonai.com/)
+  </Tab>
+
+  <Tab title="MCP Agents">
+    **GitHub Personal Access Token**
+    
+    Required for GitHub MCP integration examples.
+
+    ```bash
+    GITHUB_PERSONAL_ACCESS_TOKEN=ghp_...
+    ```
+
+    Generate at: [GitHub Settings → Developer Settings → Personal Access Tokens](https://github.com/settings/tokens)
+  </Tab>
+
+  <Tab title="Web Scraping">
+    **ScrapeGraph AI API Key**
+    
+    Used in advanced research and scraping agents.
+
+    ```bash
+    SGAI_API_KEY=your_scrapegraph_key
+    ```
+
+    Get it from: [ScrapeGraph AI](https://scrapegraphai.com/)
+  </Tab>
+
+  <Tab title="Search & Research">
+    **Exa API Key**
+    
+    AI-powered search for research agents.
+
+    ```bash
+    EXA_API_KEY=your_exa_key
+    ```
+
+    **SerpAPI Key**
+    
+    Google Search API integration.
+
+    ```bash
+    SERPAPI_API_KEY=your_serpapi_key
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+  Never commit API keys to version control. Always use `.env` files and keep them in `.gitignore`.
+</Warning>
+
+## Environment Variable Setup
+
+Every project includes a `.env.example` file showing required API keys. Here's the standard workflow:
+
+<Steps>
+  <Step title="Copy the Example File">
+    ```bash
+    cp .env.example .env
+    ```
+  </Step>
+
+  <Step title="Edit .env with Your Keys">
+    Open `.env` in your text editor and replace placeholder values:
+
+    ```bash
+    # .env
+    NEBIUS_API_KEY=your_actual_nebius_key_here
+    OPENAI_API_KEY=your_actual_openai_key_here
+    ```
+  </Step>
+
+  <Step title="Verify It's Ignored by Git">
+    The `.env` file should already be in `.gitignore`. Verify:
+
+    ```bash
+    git status
+    ```
+
+    You should NOT see `.env` in the list of changed files.
+  </Step>
+</Steps>
+
+## Optional Tools
+
+### For Streamlit Applications
+
+Many RAG and advanced agent examples use Streamlit for web interfaces:
+
+```bash
+pip install streamlit
+```
+
+Run Streamlit apps with:
+
+```bash
+streamlit run app.py
+```
+
+### For MCP Development
+
+Model Context Protocol examples require Node.js for MCP servers:
+
+```bash
+node --version  # Should be v16 or higher
+```
+
+Install from: [nodejs.org](https://nodejs.org/)
+
+### Code Formatting
+
+For contributing or maintaining clean code, install formatters:
+
+<CodeGroup>
+```bash Black Formatter
+pip install black
+black .
+```
+
+```bash Ruff (Faster Alternative)
+pip install ruff
+ruff format .
+```
+</CodeGroup>
+
+## Verify Your Setup
+
+Run this checklist to ensure everything is ready:
+
+<Steps>
+  <Step title="Python Version">
+    ```bash
+    python --version  # Should be 3.10+
+    ```
+  </Step>
+
+  <Step title="Package Manager">
+    ```bash
+    pip --version
+    # or
+    uv --version
+    ```
+  </Step>
+
+  <Step title="Git">
+    ```bash
+    git --version
+    ```
+  </Step>
+
+  <Step title="Clone Repository">
+    ```bash
+    git clone https://github.com/Arindam200/awesome-ai-apps.git
+    cd awesome-ai-apps
+    ```
+  </Step>
+
+  <Step title="Test a Simple Project">
+    ```bash
+    cd starter_ai_agents/agno_starter
+    cp .env.example .env
+    # Edit .env with your NEBIUS_API_KEY
+    uv sync  # or: pip install -r requirements.txt
+    python main.py
+    ```
+  </Step>
+</Steps>
+
+## Platform-Specific Notes
+
+<Tabs>
+  <Tab title="macOS">
+    Most tools can be installed via Homebrew:
+
+    ```bash
+    # Install Homebrew if needed
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+    # Install Python
+    brew install python@3.11
+
+    # Install Node.js (for MCP examples)
+    brew install node
+    ```
+  </Tab>
+
+  <Tab title="Linux">
+    Use your distribution's package manager:
+
+    ```bash
+    # Ubuntu/Debian
+    sudo apt update
+    sudo apt install python3.11 python3-pip git nodejs npm
+
+    # Fedora
+    sudo dnf install python3.11 python3-pip git nodejs npm
+    ```
+  </Tab>
+
+  <Tab title="Windows">
+    1. Install Python from [python.org](https://www.python.org/downloads/)
+    2. Install Git from [git-scm.com](https://git-scm.com/)
+    3. Install Node.js from [nodejs.org](https://nodejs.org/) (for MCP examples)
+    4. Use PowerShell or Windows Terminal for commands
+
+    <Note>
+      On Windows, you might need to add Python to your PATH during installation.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Python command not found">
+    Try using `python3` instead of `python`. On some systems, especially Linux and macOS, the default `python` command points to Python 2.x.
+
+    ```bash
+    python3 --version
+    python3 main.py
+    ```
+  </Accordion>
+
+  <Accordion title="Permission denied when installing packages">
+    On Linux/macOS, avoid using `sudo pip`. Instead, use virtual environments or install with `--user` flag:
+
+    ```bash
+    pip install --user -r requirements.txt
+    ```
+
+    Better approach - use virtual environments:
+
+    ```bash
+    python -m venv venv
+    source venv/bin/activate  # On Windows: venv\Scripts\activate
+    pip install -r requirements.txt
+    ```
+  </Accordion>
+
+  <Accordion title="SSL Certificate errors">
+    If you get SSL errors when installing packages, your system certificates might be outdated:
+
+    ```bash
+    # macOS
+    /Applications/Python\ 3.11/Install\ Certificates.command
+
+    # Linux - install ca-certificates
+    sudo apt install ca-certificates
+    ```
+  </Accordion>
+
+  <Accordion title="Module not found after installation">
+    Ensure you're using the same Python version for installation and execution:
+
+    ```bash
+    # Use same Python binary
+    python3.11 -m pip install -r requirements.txt
+    python3.11 main.py
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+Once your environment is set up, head to the [Quick Start Guide](/quickstart) to run your first AI agent example.
+
+<Card title="Ready to Build?" icon="rocket" href="/quickstart">
+  Follow the quick start guide to run your first agent in under 5 minutes
+</Card>

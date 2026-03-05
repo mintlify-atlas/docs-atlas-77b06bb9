@@ -1,0 +1,445 @@
+---
+title: 'Database MCP Agent'
+description: 'Conversational database management with GibsonAI MCP server and Agno'
+icon: 'database'
+---
+
+## Overview
+
+The Database MCP Agent is a conversational AI assistant that manages GibsonAI database projects using natural language. Built with Agno framework and the GibsonAI MCP server, it allows you to create projects, manage schemas, deploy changes, and query databases without writing SQL or complex commands.
+
+## Features
+
+- **Create Projects** - Start new database projects from scratch
+- **Schema Management** - Define tables, columns, and relationships
+- **Deploy Changes** - Apply schema changes to hosted databases
+- **Natural Language** - Interact using conversational commands
+- **Best Practices** - Get recommendations on database structure
+- **Query Support** - Interact with schema and data
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[User Request] --> B[Agno Agent]
+    B --> C[MCPTools]
+    C --> D[gibson-cli MCP]
+    D --> E[GibsonAI API]
+    E --> F[Database]
+```
+
+## Prerequisites
+
+- Python 3.8+
+- GibsonAI account ([gibson.ai](https://gibson.ai/))
+- Nebius API key
+- `gibson-cli` installed (via `uvx` or `pipx`)
+
+## Installation
+
+<Steps>
+  <Step title="Clone Repository">
+    ```bash
+    git clone https://github.com/your-username/awesome-llm-apps.git
+    cd awesome-llm-apps/mcp_ai_agents/database_mcp_agent
+    ```
+  </Step>
+
+  <Step title="Create Virtual Environment">
+    ```bash
+    uv venv
+    source .venv/bin/activate
+    ```
+  </Step>
+
+  <Step title="Install Dependencies">
+    ```bash
+    uv pip install -r requirements.txt
+    ```
+  </Step>
+
+  <Step title="Configure Environment">
+    Create a `.env` file:
+    ```env
+    NEBIUS_API_KEY=your_nebius_api_key
+    ```
+  </Step>
+
+  <Step title="Install Gibson CLI">
+    ```bash
+    uvx --from gibson-cli@latest gibson --version
+    ```
+  </Step>
+</Steps>
+
+## Usage
+
+### Basic Execution
+
+```bash
+python main.py
+```
+
+### Custom Queries
+
+Modify the message in `main.py`:
+
+```python
+if __name__ == "__main__":
+    asyncio.run(
+        run_gibsonai_agent(
+            '''
+            Create a new GibsonAI project for my e-commerce store.
+            It should have tables for products, customers, and orders.
+            '''
+        )
+    )
+```
+
+## MCP Integration
+
+### MCPTools Setup
+
+The agent uses Agno's `MCPTools` to connect to the GibsonAI MCP server:
+
+```python
+from agno.tools.mcp import MCPTools
+
+mcp_tools = MCPTools(
+    "uvx --from gibson-cli@latest gibson mcp run",
+    timeout_seconds=300,  # Extended timeout for database operations
+)
+
+# Connect to the MCP server
+await mcp_tools.connect()
+```
+
+### Agent Configuration
+
+```python
+from agno.agent import Agent
+from agno.models.nebius import Nebius
+from textwrap import dedent
+import os
+
+agent = Agent(
+    name="GibsonAIAgent",
+    model=Nebius(
+        id="meta-llama/Meta-Llama-3.1-70B-Instruct",
+        api_key=os.getenv("NEBIUS_API_KEY")
+    ),
+    tools=[mcp_tools],
+    description="Agent for managing database projects and schemas",
+    instructions=dedent("""\
+        You are a GibsonAI database assistant. Help users manage their 
+        database projects and schemas.
+
+        Your capabilities include:
+        - Creating new GibsonAI projects
+        - Managing database schemas (tables, columns, relationships)
+        - Deploying schema changes to hosted databases
+        - Querying database schemas and data
+        - Providing insights about database structure and best practices
+    """),
+    markdown=True,
+    show_tool_calls=True,
+)
+```
+
+### Complete Implementation
+
+```python
+import asyncio
+from textwrap import dedent
+import os
+from dotenv import load_dotenv
+from agno.agent import Agent
+from agno.models.nebius import Nebius
+from agno.tools.mcp import MCPTools
+
+load_dotenv()
+
+async def run_gibsonai_agent(message: str):
+    """Run the GibsonAI agent with the given message."""
+    # Initialize MCP tools
+    mcp_tools = MCPTools(
+        "uvx --from gibson-cli@latest gibson mcp run",
+        timeout_seconds=300,
+    )
+
+    # Connect to the MCP server
+    await mcp_tools.connect()
+
+    # Create agent
+    agent = Agent(
+        name="GibsonAIAgent",
+        model=Nebius(
+            id="meta-llama/Meta-Llama-3.1-70B-Instruct",
+            api_key=os.getenv("NEBIUS_API_KEY")
+        ),
+        tools=[mcp_tools],
+        description="Agent for managing database projects and schemas",
+        instructions=dedent("""\
+            You are a GibsonAI database assistant. Help users manage their
+            database projects and schemas.
+
+            Your capabilities include:
+            - Creating new GibsonAI projects
+            - Managing database schemas (tables, columns, relationships)
+            - Deploying schema changes to hosted databases
+            - Querying database schemas and data
+            - Providing insights about database structure and best practices
+        """),
+        markdown=True,
+        show_tool_calls=True,
+    )
+
+    # Run the agent
+    await agent.aprint_response(message, stream=True)
+
+    # Close the MCP connection
+    await mcp_tools.close()
+```
+
+## Usage Examples
+
+<Tabs>
+  <Tab title="Create Project">
+    ```python
+    await run_gibsonai_agent(
+        """
+        Create a new GibsonAI project for my Blog Application.
+        You can decide the schema of the tables without double checking with me.
+        """
+    )
+    ```
+  </Tab>
+
+  <Tab title="E-commerce Schema">
+    ```python
+    await run_gibsonai_agent(
+        """
+        Create a new GibsonAI project for my e-commerce store.
+        It should have tables for products, customers, and orders.
+        Products should have: id, name, description, price, stock
+        Customers should have: id, name, email, address
+        Orders should link customers to products with quantity and date.
+        """
+    )
+    ```
+  </Tab>
+
+  <Tab title="Schema Modification">
+    ```python
+    await run_gibsonai_agent(
+        """
+        Add a new table called 'reviews' to my e-commerce project.
+        It should have: id, product_id, customer_id, rating, comment, created_at
+        Make sure to set up the foreign key relationships correctly.
+        """
+    )
+    ```
+  </Tab>
+
+  <Tab title="Deploy Changes">
+    ```python
+    await run_gibsonai_agent(
+        """
+        Deploy the schema changes I just made to the production database.
+        """
+    )
+    ```
+  </Tab>
+
+  <Tab title="Query Schema">
+    ```python
+    await run_gibsonai_agent(
+        """
+        Show me the current schema of my blog application.
+        What tables exist and what are their relationships?
+        """
+    )
+    ```
+  </Tab>
+</Tabs>
+
+## MCP Tools Available
+
+The GibsonAI MCP server provides the following tools through `gibson-cli`:
+
+<AccordionGroup>
+  <Accordion title="Project Management">
+    - **Create Project**: Initialize new database project
+    - **List Projects**: View all existing projects
+    - **Delete Project**: Remove project and data
+    - **Get Project Details**: View project configuration
+  </Accordion>
+
+  <Accordion title="Schema Operations">
+    - **Define Table**: Create new table with columns
+    - **Modify Table**: Update existing table structure
+    - **Delete Table**: Remove table from schema
+    - **Add Column**: Add new column to table
+    - **Modify Column**: Update column properties
+    - **Drop Column**: Remove column from table
+  </Accordion>
+
+  <Accordion title="Relationships">
+    - **Add Foreign Key**: Define table relationships
+    - **Add Index**: Create database indexes
+    - **Add Constraint**: Define data constraints
+  </Accordion>
+
+  <Accordion title="Deployment">
+    - **Deploy Schema**: Apply changes to database
+    - **Rollback**: Revert to previous schema version
+    - **Generate Migration**: Create migration scripts
+  </Accordion>
+
+  <Accordion title="Querying">
+    - **Query Schema**: Get schema information
+    - **Query Data**: Execute database queries
+    - **Get Statistics**: View database metrics
+  </Accordion>
+</AccordionGroup>
+
+## Advanced Features
+
+### Streaming Responses
+
+The agent uses streaming for real-time feedback:
+
+```python
+await agent.aprint_response(message, stream=True)
+```
+
+### Tool Call Visibility
+
+View MCP tool calls in real-time:
+
+```python
+agent = Agent(
+    ...,
+    show_tool_calls=True,  # Display tool invocations
+    markdown=True,          # Format output as markdown
+)
+```
+
+### Extended Timeouts
+
+Database operations may take longer:
+
+```python
+mcp_tools = MCPTools(
+    "uvx --from gibson-cli@latest gibson mcp run",
+    timeout_seconds=300,  # 5 minutes for complex operations
+)
+```
+
+### Connection Management
+
+Always close MCP connections properly:
+
+```python
+try:
+    await mcp_tools.connect()
+    # ... use agent ...
+finally:
+    await mcp_tools.close()
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Schema Design" icon="table">
+    - Use clear, descriptive table names
+    - Define primary keys for all tables
+    - Set up foreign key relationships
+    - Add appropriate indexes
+  </Card>
+  <Card title="Agent Instructions" icon="robot">
+    - Provide clear, specific instructions
+    - Let agent decide details when appropriate
+    - Review schema before deploying
+    - Use streaming for long operations
+  </Card>
+  <Card title="Error Handling" icon="triangle-exclamation">
+    - Always close MCP connections
+    - Handle timeout exceptions
+    - Validate user input
+    - Log tool call errors
+  </Card>
+  <Card title="Security" icon="lock">
+    - Store API keys in environment variables
+    - Use separate projects for development/production
+    - Review schema changes before deployment
+    - Implement backup strategies
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Gibson CLI Not Found">
+    Install or update `gibson-cli`:
+    
+    ```bash
+    uvx --from gibson-cli@latest gibson --version
+    # or
+    pipx install gibson-cli
+    ```
+  </Accordion>
+
+  <Accordion title="MCP Connection Timeout">
+    Increase timeout for complex operations:
+    
+    ```python
+    mcp_tools = MCPTools(
+        "uvx --from gibson-cli@latest gibson mcp run",
+        timeout_seconds=600,  # 10 minutes
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="API Key Errors">
+    Ensure environment variable is set:
+    
+    ```bash
+    echo $NEBIUS_API_KEY
+    # Should output your API key
+    ```
+    
+    Or check `.env` file exists and is loaded.
+  </Accordion>
+
+  <Accordion title="Schema Deploy Failed">
+    - Verify project exists in GibsonAI
+    - Check for schema validation errors
+    - Review foreign key constraints
+    - Ensure no circular dependencies
+  </Accordion>
+</AccordionGroup>
+
+## Source Code
+
+View the complete implementation at: `~/workspace/source/mcp_ai_agents/database_mcp_agent/`
+
+<CardGroup cols={2}>
+  <Card title="GibsonAI" icon="database" href="https://gibson.ai">
+    Database management platform
+  </Card>
+  <Card title="Agno Framework" icon="robot" href="https://agno.ai">
+    Build AI agents with Agno
+  </Card>
+</CardGroup>
+
+## Related Examples
+
+<CardGroup cols={2}>
+  <Card title="Couchbase MCP Server" icon="database" href="/examples/mcp/couchbase-server">
+    Query Couchbase with MCP
+  </Card>
+  <Card title="Custom MCP Server" icon="server" href="/examples/mcp/custom-server">
+    Build custom MCP servers
+  </Card>
+</CardGroup>

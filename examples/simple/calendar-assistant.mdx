@@ -1,0 +1,400 @@
+---
+title: Calendar Assistant
+description: AI-powered calendar management assistant with Cal.com integration for scheduling and managing appointments
+---
+
+## Overview
+
+The Calendar Assistant is a powerful calendar management tool built using the Agno framework that helps users schedule, manage, and organize their appointments through Cal.com integration. It provides natural language interaction for all calendar operations with automatic timezone handling.
+
+<img src="https://raw.githubusercontent.com/Arindam200/awesome-ai-apps/main/simple_ai_agents/cal_scheduling_agent/image.png" alt="Calendar Assistant" />
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Find Available Slots" icon="calendar-days">
+    Query available time slots between specific dates
+  </Card>
+  <Card title="Create Bookings" icon="calendar-plus">
+    Schedule new appointments with ease
+  </Card>
+  <Card title="Manage Bookings" icon="list">
+    View and manage existing appointments
+  </Card>
+  <Card title="Reschedule" icon="calendar-arrow-up">
+    Update appointment times seamlessly
+  </Card>
+  <Card title="Cancel Bookings" icon="calendar-xmark">
+    Cancel appointments when needed
+  </Card>
+  <Card title="Timezone Support" icon="globe">
+    Automatic timezone handling for all operations
+  </Card>
+</CardGroup>
+
+## Prerequisites
+
+<Steps>
+  <Step title="Python 3.x">
+    Ensure Python 3.x is installed on your system
+  </Step>
+  <Step title="Cal.com Account">
+    Create an account at [Cal.com](https://cal.com/) with API access
+  </Step>
+  <Step title="Nebius API Key">
+    Get your API key from [Nebius](https://dub.sh/nebius)
+  </Step>
+</Steps>
+
+## Installation
+
+<Steps>
+  <Step title="Clone the Repository">
+    ```bash
+    git clone https://github.com/Arindam200/awesome-ai-apps.git
+    cd awesome-ai-apps/simple_ai_agents/cal_scheduler_agent
+    ```
+  </Step>
+  
+  <Step title="Install Dependencies">
+    Using pip:
+    ```bash
+    pip install -r requirements.txt
+    ```
+    
+    Or using uv (recommended):
+    ```bash
+    uv sync
+    ```
+  </Step>
+  
+  <Step title="Configure Environment">
+    Create a `.env` file with your credentials:
+    ```env
+    CALCOM_API_KEY="your_calcom_api_key"
+    CALCOM_EVENT_TYPE_ID="your_event_type_id"
+    NEBIUS_API_KEY="your_nebius_api_key"
+    ```
+  </Step>
+</Steps>
+
+## Getting API Credentials
+
+<AccordionGroup>
+  <Accordion title="Cal.com API Key">
+    1. Go to [cal.com/settings/developer/api-keys](https://cal.com/settings/developer/api-keys)
+    2. Click "Create New API Key"
+    3. Copy the generated key
+    4. Add it to your `.env` file as `CALCOM_API_KEY`
+  </Accordion>
+  
+  <Accordion title="Event Type ID">
+    1. Go to your Cal.com event types settings
+    2. Select the event type you want to use
+    3. Copy the Event Type ID from the URL or settings
+    4. Add it to your `.env` file as `CALCOM_EVENT_TYPE_ID`
+  </Accordion>
+  
+  <Accordion title="Nebius API Key">
+    1. Visit [Nebius Token Factory](https://dub.sh/nebius)
+    2. Sign up or log in
+    3. Generate a new API key
+    4. Add it to your `.env` file as `NEBIUS_API_KEY`
+  </Accordion>
+</AccordionGroup>
+
+## Implementation
+
+### Agent Configuration
+
+The calendar assistant is built using Agno with Cal.com integration:
+
+```python
+from datetime import datetime, timedelta
+import os
+from agno.agent import Agent
+from agno.models.nebius import Nebius
+from agno.tools.calcom import CalComTools
+from dotenv import load_dotenv
+
+load_dotenv()
+
+INSTRUCTIONS = f"""You're a scheduling assistant. Today is {datetime.now()}.
+You can help users by:
+    - Finding available time slots using get_available_slots(start_date, end_date)
+    - Creating new bookings using create_booking(start_time, name, email)
+    - Managing existing bookings using get_upcoming_bookings(email)
+    - Rescheduling bookings using reschedule_booking(booking_uid, new_start_time, reason)
+    - Cancelling bookings using cancel_booking(booking_uid, reason)
+
+IMPORTANT STEPS for booking:
+1. First check available slots using get_available_slots
+2. Then create booking using create_booking with the exact start_time, name, and email
+3. Finally verify the booking was created using get_upcoming_bookings
+
+Remember:
+- Dates should be in YYYY-MM-DD format
+- Times should be in YYYY-MM-DDTHH:MM:SS+TZ format
+- Always confirm details before making changes
+"""
+
+# Create the CalCom tools instance
+calcom_tools = CalComTools(
+    user_timezone="Asia/Kolkata",
+    api_key=os.environ['CALCOM_API_KEY'],
+    event_type_id=os.environ.get('CALCOM_EVENT_TYPE_ID')
+)
+
+# Create the agent
+agent = Agent(
+    name="Calendar Assistant",
+    instructions=[INSTRUCTIONS],
+    model=Nebius(
+        id="Qwen/Qwen3-30B-A3B",
+        api_key=os.getenv("NEBIUS_API_KEY")
+    ),
+    tools=[calcom_tools],
+    show_tool_calls=True,
+    tool_choice="auto",
+    markdown=True,
+)
+```
+
+### Example Booking Flow
+
+```python
+def book_example_call():
+    # Get today's date and tomorrow's date
+    today = datetime.now().strftime("%Y-%m-%d")
+    tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+    
+    # First, check available slots
+    print("Checking available slots...")
+    agent.print_response(f"""
+    Please check available slots between {today} and {tomorrow}
+    """)
+    
+    # Then book a specific slot
+    print("\nAttempting to book a call...")
+    agent.print_response("""
+    Please book a call with these details:
+    - Start Time: 2025-03-22T21:30:00+05:30
+    - Name: John Doe
+    - Email: john@example.com
+    
+    After booking, please verify the booking exists.
+    """)
+
+if __name__ == "__main__":
+    book_example_call()
+```
+
+## Usage
+
+The calendar assistant can help you with various scheduling tasks:
+
+### Check Available Slots
+
+Query available time slots between specific dates:
+
+```python
+agent.print_response("""
+Please check available slots between 2024-03-20 and 2024-03-21
+""")
+```
+
+<Note>
+  Dates must be in YYYY-MM-DD format
+</Note>
+
+### Create Bookings
+
+Book appointments with specific details:
+
+```python
+agent.print_response("""
+Please book a call with these details:
+- Start Time: 2024-03-22T21:30:00+05:30
+- Name: John Doe
+- Email: john@example.com
+""")
+```
+
+<Warning>
+  Start time must be in YYYY-MM-DDTHH:MM:SS+TZ format with timezone offset
+</Warning>
+
+### Manage Existing Bookings
+
+View, reschedule, or cancel bookings:
+
+<CodeGroup>
+```python View Bookings
+agent.print_response("""
+Show me upcoming bookings for john@example.com
+""")
+```
+
+```python Reschedule
+agent.print_response("""
+Reschedule booking with UID abc123 to 2024-03-23T15:00:00+05:30
+Reason: Conflict with another meeting
+""")
+```
+
+```python Cancel
+agent.print_response("""
+Cancel booking with UID abc123
+Reason: No longer needed
+""")
+```
+</CodeGroup>
+
+## Date & Time Formats
+
+The assistant uses specific formats for dates and times:
+
+| Format | Example | Usage |
+|--------|---------|-------|
+| Date | 2024-03-22 | For querying available slots |
+| DateTime | 2024-03-22T21:30:00+05:30 | For creating bookings |
+| Timezone | +05:30 | Offset from UTC |
+
+### Timezone Support
+
+The assistant automatically handles timezone conversions. The default timezone is set to "Asia/Kolkata" but can be modified:
+
+```python
+calcom_tools = CalComTools(
+    user_timezone="America/New_York",  # Change timezone here
+    api_key=os.environ['CALCOM_API_KEY'],
+    event_type_id=os.environ.get('CALCOM_EVENT_TYPE_ID')
+)
+```
+
+<Accordion title="Common Timezone Formats">
+  - `America/New_York` - Eastern Time (US)
+  - `America/Los_Angeles` - Pacific Time (US)
+  - `Europe/London` - GMT/BST
+  - `Asia/Kolkata` - Indian Standard Time
+  - `Asia/Tokyo` - Japan Standard Time
+  - `Australia/Sydney` - Australian Eastern Time
+</Accordion>
+
+## Available Operations
+
+<CardGroup cols={2}>
+  <Card title="get_available_slots" icon="calendar-days">
+    **Parameters:**
+    - `start_date`: Start date (YYYY-MM-DD)
+    - `end_date`: End date (YYYY-MM-DD)
+    
+    **Returns:** List of available time slots
+  </Card>
+  
+  <Card title="create_booking" icon="calendar-plus">
+    **Parameters:**
+    - `start_time`: Start time (YYYY-MM-DDTHH:MM:SS+TZ)
+    - `name`: Attendee name
+    - `email`: Attendee email
+    
+    **Returns:** Booking confirmation
+  </Card>
+  
+  <Card title="get_upcoming_bookings" icon="list">
+    **Parameters:**
+    - `email`: User email
+    
+    **Returns:** List of upcoming bookings
+  </Card>
+  
+  <Card title="reschedule_booking" icon="calendar-arrow-up">
+    **Parameters:**
+    - `booking_uid`: Unique booking ID
+    - `new_start_time`: New start time
+    - `reason`: Reason for rescheduling
+    
+    **Returns:** Updated booking details
+  </Card>
+  
+  <Card title="cancel_booking" icon="calendar-xmark">
+    **Parameters:**
+    - `booking_uid`: Unique booking ID
+    - `reason`: Cancellation reason
+    
+    **Returns:** Cancellation confirmation
+  </Card>
+</CardGroup>
+
+## Error Handling
+
+The application includes comprehensive error handling:
+
+<AccordionGroup>
+  <Accordion title="Missing API Keys">
+    The application will exit with an error message if required API keys are not set in the environment.
+  </Accordion>
+  
+  <Accordion title="Invalid Date Formats">
+    The agent will prompt for correct date format if an invalid format is provided.
+  </Accordion>
+  
+  <Accordion title="Booking Conflicts">
+    The agent will check for conflicts and suggest alternative time slots.
+  </Accordion>
+  
+  <Accordion title="API Connection Issues">
+    Network errors are caught and displayed to the user with helpful messages.
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Always Check Availability" icon="check">
+    Check available slots before attempting to create a booking
+  </Card>
+  <Card title="Verify Bookings" icon="eye">
+    Use get_upcoming_bookings to verify successful booking creation
+  </Card>
+  <Card title="Include Reasons" icon="message">
+    Provide clear reasons when rescheduling or canceling
+  </Card>
+  <Card title="Confirm Details" icon="circle-check">
+    Always confirm booking details with users before making changes
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+<Steps>
+  <Step title="Verify API Keys">
+    Ensure all API keys are correctly set in your `.env` file
+  </Step>
+  <Step title="Check Date Formats">
+    Verify dates and times follow the required format
+  </Step>
+  <Step title="Test Connection">
+    Test your Cal.com API connection separately
+  </Step>
+  <Step title="Review Timezone">
+    Confirm timezone settings match your location
+  </Step>
+</Steps>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Cal.com Docs" icon="book" href="https://cal.com/docs">
+    Explore Cal.com API documentation
+  </Card>
+  <Card title="Agno Framework" icon="cube" href="https://www.agno.com/">
+    Learn more about Agno
+  </Card>
+  <Card title="Advanced Features" icon="rocket">
+    Add recurring bookings and reminders
+  </Card>
+  <Card title="Multi-calendar" icon="calendars">
+    Integrate multiple calendar services
+  </Card>
+</CardGroup>

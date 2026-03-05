@@ -1,0 +1,656 @@
+---
+title: API Key Management
+description: Configure API keys for AI models, tools, and services used across AI agent projects
+---
+
+Most AI agent projects require API keys for language models, vector databases, and external tools. This guide covers common providers and best practices for managing credentials.
+
+## Environment Variables
+
+All projects use `.env` files for API key management.
+
+### Basic Setup
+
+```bash
+# Copy example file
+cp .env.example .env
+
+# Edit with your keys
+nano .env
+```
+
+### Example .env File
+
+```bash
+# AI Model Providers
+NEBIUS_API_KEY=your_nebius_api_key_here
+OPENAI_API_KEY=sk-proj-your_openai_key_here
+ANTHROPIC_API_KEY=sk-ant-your_anthropic_key_here
+GOOGLE_API_KEY=your_google_ai_key_here
+
+# Memory & Vector Databases
+MEMORI_API_KEY=your_memori_api_key_here
+QDRANT_URL=http://localhost:6333
+QDRANT_API_KEY=your_qdrant_cloud_key_here
+
+# Search & Web Tools
+SERPAPI_API_KEY=your_serpapi_key_here
+TAVILY_API_KEY=tvly-your_tavily_key_here
+BRAVE_SEARCH_API_KEY=your_brave_key_here
+
+# MCP & External Services
+GITHUB_PERSONAL_ACCESS_TOKEN=ghp_your_github_token_here
+SLACK_BOT_TOKEN=xoxb-your_slack_token_here
+
+# Specialized Services
+SGAI_API_KEY=your_scrapegraph_key_here
+CONTEXTUAL_API_KEY=your_contextual_ai_key_here
+ARIZE_PHOENIX_API_KEY=your_phoenix_key_here
+```
+
+<Warning>
+Never commit `.env` files to version control! Always add `.env` to `.gitignore`.
+</Warning>
+
+---
+
+## AI Model Providers
+
+### Nebius Token Factory
+
+**Most commonly used across the repository.**
+
+Nebius Token Factory provides access to 60+ open-source models through a single API.
+
+#### Get Your Key
+
+1. Visit [Nebius Token Factory](https://tokenfactory.nebius.com)
+2. Sign up for an account
+3. Navigate to API Keys section
+4. Create a new API key
+5. Add to `.env`:
+
+```bash
+NEBIUS_API_KEY=your_key_here
+```
+
+#### Usage with Agno
+
+```python
+from agno.models.nebius import Nebius
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+model = Nebius(
+    id="deepseek-ai/DeepSeek-V3-0324",
+    api_key=os.getenv("NEBIUS_API_KEY")
+)
+```
+
+#### Popular Models
+
+| Model ID | Use Case | Context Length |
+|----------|----------|----------------|
+| `deepseek-ai/DeepSeek-V3-0324` | General purpose, coding | 64K |
+| `Qwen/Qwen3-235B-A22B` | Complex reasoning | 128K |
+| `moonshotai/Kimi-K2-Instruct` | Tool calling, agents | 128K |
+| `meta-llama/Meta-Llama-3.1-8B-Instruct` | Fast, lightweight | 128K |
+| `nvidia/Llama-3_1-Nemotron-Ultra-253B-v1` | Content writing | 128K |
+
+#### Usage with AWS Strands
+
+```python
+from strands.models.litellm import LiteLLMModel
+import os
+
+model = LiteLLMModel(
+    client_args={"api_key": os.getenv("NEBIUS_API_KEY")},
+    model_id="nebius/deepseek-ai/DeepSeek-V3-0324"
+)
+```
+
+### OpenAI
+
+#### Get Your Key
+
+1. Visit [OpenAI Platform](https://platform.openai.com)
+2. Go to API Keys section
+3. Create new secret key
+4. Add to `.env`:
+
+```bash
+OPENAI_API_KEY=sk-proj-your_key_here
+```
+
+#### Usage
+
+```python
+from openai import OpenAI
+import os
+
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+response = client.chat.completions.create(
+    model="gpt-4-turbo",
+    messages=[{"role": "user", "content": "Hello!"}]
+)
+```
+
+#### With Agno
+
+```python
+from agno.models.openai import OpenAIChat
+
+model = OpenAIChat(
+    id="gpt-4-turbo",
+    api_key=os.getenv("OPENAI_API_KEY")
+)
+```
+
+### Anthropic Claude
+
+#### Get Your Key
+
+1. Visit [Anthropic Console](https://console.anthropic.com)
+2. Navigate to API Keys
+3. Create new key
+4. Add to `.env`:
+
+```bash
+ANTHROPIC_API_KEY=sk-ant-your_key_here
+```
+
+#### Usage
+
+```python
+from anthropic import Anthropic
+
+client = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+
+response = client.messages.create(
+    model="claude-3-5-sonnet-20241022",
+    max_tokens=1024,
+    messages=[{"role": "user", "content": "Hello!"}]
+)
+```
+
+### Google Gemini
+
+#### Get Your Key
+
+1. Visit [Google AI Studio](https://makersuite.google.com/app/apikey)
+2. Create API key
+3. Add to `.env`:
+
+```bash
+GOOGLE_API_KEY=your_key_here
+```
+
+#### Usage with LlamaIndex
+
+```python
+from llama_index.llms.gemini import Gemini
+
+llm = Gemini(
+    model="gemini-2.0-flash-exp",
+    api_key=os.getenv("GOOGLE_API_KEY")
+)
+```
+
+---
+
+## Memory & Storage Services
+
+### GibsonAI Memori
+
+Persistent memory for AI agents.
+
+#### Get Your Key
+
+1. Visit [GibsonAI Memori](https://memori.gibsonai.io)
+2. Sign up for account
+3. Get API key from dashboard
+4. Add to `.env`:
+
+```bash
+MEMORI_API_KEY=your_key_here
+```
+
+#### Usage
+
+```python
+from agno.memory.memori import Memori
+
+memory = Memori(
+    user_id="user_123",
+    api_key=os.getenv("MEMORI_API_KEY")
+)
+```
+
+### Qdrant Cloud
+
+Managed vector database.
+
+#### Get Your Credentials
+
+1. Visit [Qdrant Cloud](https://cloud.qdrant.io)
+2. Create a cluster
+3. Get cluster URL and API key
+4. Add to `.env`:
+
+```bash
+QDRANT_URL=https://your-cluster.qdrant.io
+QDRANT_API_KEY=your_key_here
+```
+
+#### Usage
+
+```python
+import qdrant_client
+
+client = qdrant_client.QdrantClient(
+    url=os.getenv("QDRANT_URL"),
+    api_key=os.getenv("QDRANT_API_KEY")
+)
+```
+
+---
+
+## Search & Web Tools
+
+### SerpAPI
+
+Google search results API.
+
+#### Get Your Key
+
+1. Visit [SerpAPI](https://serpapi.com)
+2. Sign up for free tier
+3. Get API key
+4. Add to `.env`:
+
+```bash
+SERPAPI_API_KEY=your_key_here
+```
+
+#### Usage
+
+```python
+from serpapi import GoogleSearch
+
+search = GoogleSearch({
+    "q": "AI agents",
+    "api_key": os.getenv("SERPAPI_API_KEY")
+})
+
+results = search.get_dict()
+```
+
+### Tavily AI
+
+AI-powered web search.
+
+#### Get Your Key
+
+1. Visit [Tavily](https://tavily.com)
+2. Sign up for account
+3. Get API key
+4. Add to `.env`:
+
+```bash
+TAVILY_API_KEY=tvly-your_key_here
+```
+
+#### Usage
+
+```python
+from tavily import TavilyClient
+
+client = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
+
+results = client.search(
+    query="Latest AI research",
+    search_depth="advanced",
+    max_results=5
+)
+```
+
+### ScrapeGraph AI
+
+AI-powered web scraping.
+
+#### Get Your Key
+
+1. Visit [ScrapeGraph](https://scrapegraphai.com)
+2. Create account
+3. Get API key
+4. Add to `.env`:
+
+```bash
+SGAI_API_KEY=your_key_here
+```
+
+#### Usage with Agno
+
+```python
+from agno.tools.scrapegraph import ScrapeGraphTools
+
+tools = ScrapeGraphTools(api_key=os.getenv("SGAI_API_KEY"))
+```
+
+---
+
+## External Services
+
+### GitHub
+
+For MCP GitHub integration.
+
+#### Create Token
+
+1. Go to [GitHub Settings > Developer settings > Personal access tokens](https://github.com/settings/tokens)
+2. Click "Generate new token (classic)"
+3. Select scopes:
+   - `repo` (full repository access)
+   - `read:org` (read organization data)
+4. Generate and copy token
+5. Add to `.env`:
+
+```bash
+GITHUB_PERSONAL_ACCESS_TOKEN=ghp_your_token_here
+```
+
+#### Usage with MCP
+
+```python
+async with MCPServerStdio(
+    params={
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-github"],
+        "env": {
+            "GITHUB_PERSONAL_ACCESS_TOKEN": os.getenv("GITHUB_PERSONAL_ACCESS_TOKEN")
+        }
+    }
+) as server:
+    # Use GitHub MCP tools
+    pass
+```
+
+### Slack
+
+For Slack bot integration.
+
+#### Create Bot Token
+
+1. Go to [Slack API](https://api.slack.com/apps)
+2. Create new app
+3. Add OAuth scopes:
+   - `chat:write`
+   - `channels:read`
+   - `channels:history`
+4. Install app to workspace
+5. Copy Bot User OAuth Token
+6. Add to `.env`:
+
+```bash
+SLACK_BOT_TOKEN=xoxb-your_token_here
+```
+
+---
+
+## Specialized Services
+
+### Contextual AI
+
+Advanced RAG platform.
+
+#### Get Your Key
+
+1. Visit [Contextual AI](https://contextual.ai)
+2. Sign up for account
+3. Get API key from dashboard
+4. Add to `.env`:
+
+```bash
+CONTEXTUAL_API_KEY=your_key_here
+```
+
+### Arize Phoenix
+
+LLM observability and tracing.
+
+#### Get Your Key
+
+1. Visit [Arize Phoenix](https://app.phoenix.arize.com)
+2. Create account
+3. Get API key
+4. Add to `.env`:
+
+```bash
+ARIZE_PHOENIX_API_KEY=your_key_here
+```
+
+#### Setup Tracing
+
+```python
+import os
+from phoenix.otel import register
+
+os.environ["PHOENIX_CLIENT_HEADERS"] = f"api_key={os.getenv('ARIZE_PHOENIX_API_KEY')}"
+os.environ["PHOENIX_COLLECTOR_ENDPOINT"] = "https://app.phoenix.arize.com"
+
+tracer_provider = register(
+    project_name="my-project",
+    auto_instrument=True
+)
+```
+
+---
+
+## Best Practices
+
+### 1. Never Hardcode Keys
+
+```python
+# ✅ Good: Use environment variables
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+api_key = os.getenv("OPENAI_API_KEY")
+
+# ❌ Bad: Hardcoded credentials
+api_key = "sk-proj-abc123"  # NEVER DO THIS!
+```
+
+### 2. Validate Keys at Startup
+
+```python
+# ✅ Good: Check required keys
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+required_keys = [
+    "NEBIUS_API_KEY",
+    "OPENAI_API_KEY",
+    "SERPAPI_API_KEY"
+]
+
+missing_keys = [
+    key for key in required_keys
+    if not os.getenv(key)
+]
+
+if missing_keys:
+    raise ValueError(
+        f"Missing required API keys: {', '.join(missing_keys)}"
+    )
+
+# ❌ Bad: Fail at runtime
+# API call fails with cryptic error
+```
+
+### 3. Use .env.example
+
+```bash
+# .env.example - Commit this to repo
+NEBIUS_API_KEY=your_nebius_api_key_here
+OPENAI_API_KEY=your_openai_key_here
+SERPAPI_API_KEY=your_serpapi_key_here
+
+# .env - Never commit this (add to .gitignore)
+NEBIUS_API_KEY=actual_key_value
+OPENAI_API_KEY=actual_key_value
+SERPAPI_API_KEY=actual_key_value
+```
+
+### 4. Rotate Keys Regularly
+
+```python
+# Track key age and rotation
+import os
+from datetime import datetime, timedelta
+
+class APIKeyManager:
+    def __init__(self):
+        self.key_created_date = os.getenv("API_KEY_CREATED_DATE")
+    
+    def should_rotate(self, days: int = 90) -> bool:
+        """Check if key is older than specified days."""
+        if not self.key_created_date:
+            return True
+        
+        created = datetime.fromisoformat(self.key_created_date)
+        age = datetime.now() - created
+        
+        return age > timedelta(days=days)
+
+# Add to .env
+# API_KEY_CREATED_DATE=2024-01-15
+```
+
+### 5. Separate Development and Production
+
+```bash
+# .env.development
+NEBIUS_API_KEY=dev_key_here
+OPENAI_API_KEY=dev_key_here
+
+# .env.production
+NEBIUS_API_KEY=prod_key_here
+OPENAI_API_KEY=prod_key_here
+```
+
+```python
+# Load appropriate env file
+import os
+from dotenv import load_dotenv
+
+env = os.getenv("ENVIRONMENT", "development")
+load_dotenv(f".env.{env}")
+```
+
+---
+
+## Cost Management
+
+### Monitor Usage
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+# Track token usage
+response = client.chat.completions.create(
+    model="gpt-4-turbo",
+    messages=[...]
+)
+
+print(f"Tokens used: {response.usage.total_tokens}")
+print(f"Prompt tokens: {response.usage.prompt_tokens}")
+print(f"Completion tokens: {response.usage.completion_tokens}")
+
+# Calculate cost
+PROMPT_COST_PER_1K = 0.01  # $0.01 per 1K tokens
+COMPLETION_COST_PER_1K = 0.03  # $0.03 per 1K tokens
+
+prompt_cost = (response.usage.prompt_tokens / 1000) * PROMPT_COST_PER_1K
+completion_cost = (response.usage.completion_tokens / 1000) * COMPLETION_COST_PER_1K
+total_cost = prompt_cost + completion_cost
+
+print(f"Estimated cost: ${total_cost:.4f}")
+```
+
+### Set Budget Limits
+
+```python
+class BudgetLimiter:
+    def __init__(self, daily_limit: float = 10.0):
+        self.daily_limit = daily_limit
+        self.daily_spend = 0.0
+        self.last_reset = datetime.now().date()
+    
+    def check_budget(self, estimated_cost: float) -> bool:
+        """Check if request is within budget."""
+        # Reset daily counter
+        if datetime.now().date() > self.last_reset:
+            self.daily_spend = 0.0
+            self.last_reset = datetime.now().date()
+        
+        # Check limit
+        if self.daily_spend + estimated_cost > self.daily_limit:
+            raise ValueError(
+                f"Daily budget exceeded: ${self.daily_spend:.2f}/${self.daily_limit:.2f}"
+            )
+        
+        self.daily_spend += estimated_cost
+        return True
+
+# Usage
+budget = BudgetLimiter(daily_limit=10.0)
+
+if budget.check_budget(estimated_cost=0.05):
+    response = client.chat.completions.create(...)
+```
+
+---
+
+## Security Checklist
+
+<Check>
+- [ ] `.env` file is in `.gitignore`
+- [ ] `.env.example` provided with placeholder values
+- [ ] API keys loaded from environment, never hardcoded
+- [ ] Required keys validated at startup
+- [ ] Different keys for dev/staging/production
+- [ ] Keys rotated every 90 days
+- [ ] Minimum required permissions for each key
+- [ ] Budget limits configured for paid APIs
+- [ ] Usage monitoring enabled
+- [ ] Secrets management system for production (AWS Secrets Manager, etc.)
+</Check>
+
+---
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Environment Setup" icon="wrench" href="/guides/development/environment-setup">
+    Set up development environment with all dependencies
+  </Card>
+  <Card title="Dependency Management" icon="package" href="/guides/development/dependency-management">
+    Install and manage Python dependencies
+  </Card>
+  <Card title="Best Practices" icon="star" href="/guides/development/best-practices">
+    Production-ready patterns and error handling
+  </Card>
+  <Card title="MCP Integration" icon="plug" href="/guides/patterns/mcp-integration">
+    Use API keys with MCP servers
+  </Card>
+</CardGroup>

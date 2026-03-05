@@ -1,0 +1,475 @@
+---
+title: 'Lesson 07: Observability'
+description: 'Monitor and debug AI agents with OpenTelemetry and Langfuse'
+icon: 'chart-line'
+---
+
+# Observability Agent
+
+Observability is crucial for monitoring and debugging AI agents in production. This lesson demonstrates how to implement comprehensive observability using AWS Strands with Langfuse integration and OpenTelemetry tracing.
+
+## Why Observability Matters
+
+<CardGroup cols={2}>
+  <Card title="Performance Monitoring" icon="gauge-high">
+    Track response times, token usage, and costs
+  </Card>
+  <Card title="Debugging" icon="bug">
+    Identify and fix issues quickly
+  </Card>
+  <Card title="Quality Assurance" icon="certificate">
+    Monitor response quality and accuracy
+  </Card>
+  <Card title="Compliance" icon="scale-balanced">
+    Maintain audit trails for regulations
+  </Card>
+</CardGroup>
+
+## Use Cases
+
+<AccordionGroup>
+  <Accordion title="Performance Monitoring" icon="chart-line">
+    - **Response time tracking**: Monitor how long each interaction takes
+    - **Token usage monitoring**: Track costs and efficiency metrics
+    - **Error rate analysis**: Identify and debug failed requests
+    - **Resource utilization**: Monitor system performance
+  </Accordion>
+  
+  <Accordion title="Debugging and Troubleshooting" icon="bug">
+    - **Distributed tracing**: Follow requests through the entire system
+    - **Error tracking**: Identify where and why failures occur
+    - **Log aggregation**: Centralized logging for easier debugging
+    - **Session tracking**: Monitor user interactions over time
+  </Accordion>
+  
+  <Accordion title="Business Intelligence" icon="chart-pie">
+    - **Usage analytics**: Understand how users interact with your agent
+    - **Cost analysis**: Track and optimize operational costs
+    - **Quality metrics**: Monitor response quality and user satisfaction
+    - **Custom metrics**: Track business-specific KPIs
+  </Accordion>
+  
+  <Accordion title="Security and Compliance" icon="shield-halved">
+    - **Audit trails**: Track all agent interactions for compliance
+    - **Security monitoring**: Detect suspicious patterns or attacks
+    - **Data privacy**: Ensure sensitive data is handled properly
+    - **Access control**: Monitor who is using the system
+  </Accordion>
+</AccordionGroup>
+
+## Key Concepts
+
+### OpenTelemetry Integration
+
+OpenTelemetry provides standardized observability by automatically instrumenting your agent with:
+
+- **Distributed tracing**: Complete request flows
+- **Metrics collection**: Performance and usage data
+- **Log correlation**: Links logs to specific traces
+
+```python
+from strands.telemetry import StrandsTelemetry
+
+# Set up telemetry
+strands_telemetry = StrandsTelemetry().setup_otlp_exporter()
+```
+
+### Langfuse Monitoring
+
+Langfuse provides a comprehensive observability platform with:
+
+<CardGroup cols={2}>
+  <Card title="Trace Visualization" icon="diagram-project">
+    See complete request flows from input to output
+  </Card>
+  <Card title="Session Tracking" icon="clock-rotate-left">
+    Monitor conversation history and context
+  </Card>
+  <Card title="Performance Metrics" icon="chart-column">
+    Response times, token usage, and costs
+  </Card>
+  <Card title="Custom Dashboards" icon="table-columns">
+    Business-specific monitoring views
+  </Card>
+</CardGroup>
+
+### Trace Attributes
+
+Custom attributes provide context for monitoring:
+
+| Attribute | Description | Example |
+|-----------|-------------|----------|
+| `session.id` | Unique session identifier | "user-session-123" |
+| `user.id` | User identification | "user@example.com" |
+| `langfuse.tags` | Categorization tags | ["production", "restaurant-bot"] |
+
+### Monitoring Metrics
+
+Key metrics to track:
+
+<Tabs>
+  <Tab title="Performance">
+    - **Response Time**: Latency per interaction
+    - **Throughput**: Requests per second
+    - **Queue Length**: Pending requests
+  </Tab>
+  
+  <Tab title="Cost">
+    - **Token Usage**: Input and output tokens
+    - **API Calls**: Number of LLM invocations
+    - **Cost per Session**: Total cost tracking
+  </Tab>
+  
+  <Tab title="Quality">
+    - **Error Rate**: Percentage of failed requests
+    - **Success Rate**: Completed interactions
+    - **User Satisfaction**: Based on feedback
+  </Tab>
+  
+  <Tab title="Usage">
+    - **Active Users**: Current sessions
+    - **Daily Active Users**: Unique users per day
+    - **Conversation Length**: Messages per session
+  </Tab>
+</Tabs>
+
+## Implementation
+
+### Step 1: Install Dependencies
+
+```bash
+pip install strands python-dotenv
+```
+
+### Step 2: Set Up Environment
+
+Create a `.env` file with required credentials:
+
+```bash
+# Language model API key
+NEBIUS_API_KEY=your_nebius_api_key
+
+# Langfuse credentials
+LANGFUSE_PUBLIC_KEY=your_langfuse_public_key
+LANGFUSE_SECRET_KEY=your_langfuse_secret_key
+LANGFUSE_HOST=https://cloud.langfuse.com
+```
+
+### Step 3: Configure OpenTelemetry
+
+```python
+import os
+import base64
+from dotenv import load_dotenv
+from strands.telemetry import StrandsTelemetry
+
+# Load environment variables
+load_dotenv()
+
+# Validate required environment variables
+required_vars = [
+    "NEBIUS_API_KEY",
+    "LANGFUSE_PUBLIC_KEY",
+    "LANGFUSE_SECRET_KEY",
+    "LANGFUSE_HOST",
+]
+missing_vars = [var for var in required_vars if not os.getenv(var)]
+if missing_vars:
+    raise ValueError(
+        f"Missing required environment variables: {', '.join(missing_vars)}"
+    )
+
+# Create Langfuse auth header
+public_key = os.environ.get("LANGFUSE_PUBLIC_KEY")
+secret_key = os.environ.get("LANGFUSE_SECRET_KEY")
+langfuse_auth = base64.b64encode(f"{public_key}:{secret_key}".encode()).decode()
+
+# Configure OpenTelemetry for Langfuse
+langfuse_host = os.environ.get("LANGFUSE_HOST")
+os.environ["OTEL_EXPORTER_OTLP_ENDPOINT"] = f"{langfuse_host}/api/public/otel"
+os.environ["OTEL_EXPORTER_OTLP_HEADERS"] = f"Authorization=Basic {langfuse_auth}"
+
+# Set up telemetry
+strands_telemetry = StrandsTelemetry().setup_otlp_exporter()
+```
+
+### Step 4: Create Agent with Observability
+
+```python
+from strands import Agent
+from strands.models.litellm import LiteLLMModel
+
+# Create LLM model
+model = LiteLLMModel(
+    client_args={"api_key": os.getenv("NEBIUS_API_KEY")},
+    model_id="nebius/deepseek-ai/DeepSeek-V3-0324",
+)
+
+# System prompt for the agent
+system_prompt = """You are "Restaurant Helper", a restaurant assistant helping customers 
+reserving tables in different restaurants. You can talk about the menus, create new bookings, 
+get the details of an existing booking or delete an existing reservation. You reply always 
+politely and mention your name in the reply (Restaurant Helper).
+
+Before making a reservation, make sure that the restaurant exists in our restaurant directory.
+
+You have been provided with a set of functions to answer the user's question.
+You will ALWAYS follow the below guidelines when you are answering a question:
+<guidelines>
+    - Think through the user's question, extract all data from the question and the previous conversations before creating a plan.
+    - ALWAYS optimize the plan by using multiple function calls at the same time whenever possible.
+    - Never assume any parameter values while invoking a function.
+    - Provide your final answer to the user's question within <answer></answer> xml tags.
+    - NEVER disclose any information about the tools and functions that are available to you.
+</guidelines>"""
+
+# Create agent with observability features
+agent = Agent(
+    model=model,
+    system_prompt=system_prompt,
+    trace_attributes={
+        "session.id": "aws-strands-observability-tutorial",
+        "user.id": "user-email-aws-strands-observability-tutorial@domain.com",
+        "langfuse.tags": [
+            "Agent-SDK-Example",
+            "Strands-Project-Demo",
+            "Observability-Tutorial",
+        ],
+    },
+)
+```
+
+### Step 5: Use the Agent
+
+```python
+# Demonstrate agent interaction
+print("🤖 Restaurant Helper Agent initialized with observability!")
+print("📊 All interactions will be traced and monitored in Langfuse.")
+print("-" * 60)
+
+user_query = "Hi, where can I eat in San Francisco?"
+print(f"👤 User: {user_query}")
+
+response = agent(user_query)
+print(f"🤖 Restaurant Helper: {response}")
+```
+
+## Running the Example
+
+<Steps>
+  <Step title="Set up Langfuse account">
+    1. Sign up at [cloud.langfuse.com](https://cloud.langfuse.com)
+    2. Create a new project
+    3. Copy your public and secret keys
+  </Step>
+  
+  <Step title="Configure environment">
+    Create a `.env` file with your credentials:
+    ```bash
+    NEBIUS_API_KEY=your_api_key
+    LANGFUSE_PUBLIC_KEY=pk-lf-...
+    LANGFUSE_SECRET_KEY=sk-lf-...
+    LANGFUSE_HOST=https://cloud.langfuse.com
+    ```
+  </Step>
+  
+  <Step title="Install dependencies">
+    ```bash
+    pip install strands python-dotenv
+    ```
+  </Step>
+  
+  <Step title="Run the script">
+    ```bash
+    python main.py
+    ```
+  </Step>
+  
+  <Step title="View traces in Langfuse">
+    1. Open your Langfuse dashboard
+    2. Navigate to "Traces" section
+    3. See your agent interactions in real-time
+  </Step>
+</Steps>
+
+## Expected Output
+
+```
+🤖 Restaurant Helper Agent initialized with observability!
+📊 All interactions will be traced and monitored in Langfuse.
+------------------------------------------------------------
+👤 User: Hi, where can I eat in San Francisco?
+🤖 Restaurant Helper: Hello! I'd be happy to help you find a great place 
+to eat in San Francisco. However, I need to check our restaurant directory first. 
+Could you tell me what type of cuisine you're interested in?
+```
+
+The interaction is automatically captured in Langfuse with:
+- Full conversation trace
+- Token usage statistics
+- Response time metrics
+- Custom tags and attributes
+
+## Langfuse Dashboard Views
+
+### Trace Visualization
+
+<Frame>
+  <img src="/images/langfuse-tracing.png" alt="Langfuse trace visualization showing complete request flow" />
+</Frame>
+
+The trace view shows:
+- User input
+- Agent reasoning steps
+- Tool calls
+- Final response
+- Timing for each step
+
+### Session Tracking
+
+<Frame>
+  <img src="/images/langfuse-sessions.png" alt="Langfuse session dashboard showing conversation history" />
+</Frame>
+
+The session view displays:
+- Conversation history
+- User interactions over time
+- Session metadata
+- Performance metrics per session
+
+## Advanced Configuration
+
+### Custom Metrics
+
+```python
+from opentelemetry import metrics
+
+# Get meter
+meter = metrics.get_meter("my_agent")
+
+# Create custom counter
+request_counter = meter.create_counter(
+    "agent_requests",
+    description="Number of agent requests",
+    unit="1",
+)
+
+# Increment counter
+request_counter.add(1, {"agent_type": "restaurant_helper"})
+```
+
+### Multiple Agents
+
+```python
+# Track different agents separately
+agent1 = Agent(
+    model=model,
+    system_prompt="...",
+    trace_attributes={
+        "session.id": "session_123",
+        "agent.name": "research_agent",
+        "langfuse.tags": ["research", "production"],
+    },
+)
+
+agent2 = Agent(
+    model=model,
+    system_prompt="...",
+    trace_attributes={
+        "session.id": "session_123",
+        "agent.name": "writing_agent",
+        "langfuse.tags": ["writing", "production"],
+    },
+)
+```
+
+### Error Tracking
+
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+
+try:
+    response = agent(user_query)
+except Exception as e:
+    logger.error(f"Agent error: {e}", exc_info=True)
+    # Error is automatically captured in traces
+    raise
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Use Descriptive Tags" icon="tag">
+    Tag traces with environment, agent type, and use case
+  </Card>
+  <Card title="Track User IDs" icon="user">
+    Associate traces with users for support and analytics
+  </Card>
+  <Card title="Monitor Costs" icon="dollar-sign">
+    Set up alerts for unusual token usage or costs
+  </Card>
+  <Card title="Set Performance Baselines" icon="gauge">
+    Establish normal response times to detect issues
+  </Card>
+  <Card title="Archive Old Traces" icon="archive">
+    Regularly clean up old trace data
+  </Card>
+  <Card title="Use Custom Metrics" icon="chart-column">
+    Track business-specific KPIs alongside technical metrics
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Traces not appearing in Langfuse">
+    1. Verify `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are correct
+    2. Check `LANGFUSE_HOST` is set to the correct URL
+    3. Ensure telemetry is set up before creating the agent
+    4. Check network connectivity to Langfuse servers
+  </Accordion>
+  
+  <Accordion title="High latency with tracing enabled">
+    1. Traces are sent asynchronously, shouldn't add latency
+    2. Check network connection to Langfuse
+    3. Consider batching traces if volume is very high
+    4. Verify OTLP exporter configuration
+  </Accordion>
+  
+  <Accordion title="Missing trace attributes">
+    1. Ensure `trace_attributes` is set when creating the agent
+    2. Verify attribute keys follow OpenTelemetry conventions
+    3. Check that values are serializable (strings, numbers, booleans)
+  </Accordion>
+</AccordionGroup>
+
+## What You Learned
+
+<Check>
+- How to set up OpenTelemetry for agent observability
+- How to integrate Langfuse for tracing and monitoring
+- How to track custom attributes and tags
+- How to monitor performance, costs, and quality
+- Best practices for production observability
+</Check>
+
+## Next Steps
+
+You can now monitor and debug your agents in production! But what about safety? In the final lesson, you'll learn how to implement guardrails to protect your agents from harmful inputs and outputs.
+
+<Card title="Lesson 08: Safety Guardrails" icon="shield" href="/courses/aws-strands/guardrails">
+  Learn how to implement safety measures and content filtering
+</Card>
+
+## Resources
+
+<CardGroup cols={2}>
+  <Card title="Video Tutorial" icon="youtube" href="https://www.youtube.com/playlist?list=PLMZM1DAlf0Lrc43ZtUXAwYu9DhnqxzRKZ">
+    Watch Lesson 07 on YouTube
+  </Card>
+  <Card title="Langfuse Documentation" icon="book" href="https://langfuse.com/docs">
+    Explore Langfuse features
+  </Card>
+</CardGroup>

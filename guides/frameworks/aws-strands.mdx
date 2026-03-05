@@ -1,0 +1,678 @@
+---
+title: "AWS Strands"
+description: "Build production-ready AI agents with AWS Strands - session management, MCP integration, and enterprise features"
+---
+
+## Overview
+
+AWS Strands is a comprehensive Python framework for building production-grade AI agents with built-in session management, multi-agent orchestration, and enterprise features like observability and guardrails.
+
+### When to Use AWS Strands
+
+- **Production Deployments**: Enterprise-ready with observability and monitoring
+- **Session Management**: Built-in conversation persistence and state management
+- **Human-in-the-Loop**: Agents that request human input and approval
+- **MCP Integration**: Native Model Context Protocol support
+- **Multi-Agent Systems**: Complex workflows with agent handoffs and graphs
+- **Guardrails**: Safety and content filtering requirements
+
+## Installation
+
+<CodeGroup>
+```bash pip
+pip install strands
+pip install strands-tools
+```
+
+```bash uv (recommended)
+uv pip install strands
+uv pip install strands-tools
+```
+</CodeGroup>
+
+### Additional Dependencies
+
+```bash
+# For LiteLLM (most common)
+pip install litellm
+
+# For observability
+pip install opentelemetry-api opentelemetry-sdk
+
+# For specific providers
+pip install anthropic  # For Claude
+pip install openai     # For OpenAI
+```
+
+## Core Concepts
+
+### Agent
+
+The fundamental building block in Strands:
+
+```python
+from strands import Agent
+from strands.models.litellm import LiteLLMModel
+from strands_tools import http_request
+import os
+
+# Configure model
+model = LiteLLMModel(
+    client_args={"api_key": os.getenv("NEBIUS_API_KEY")},
+    model_id="nebius/deepseek-ai/DeepSeek-V3-0324",
+    params={"max_tokens": 1500, "temperature": 0.7},
+)
+
+# Create agent
+agent = Agent(
+    system_prompt="You are a helpful weather assistant",
+    tools=[http_request],
+    model=model,
+)
+
+# Use agent
+response = agent("What's the weather in NYC?")
+print(response)
+```
+
+*Source: [course/aws_strands/01_basic_agent/main.py:40-67](~/workspace/source/course/aws_strands/01_basic_agent/main.py)*
+
+### Session Management
+
+Built-in memory for persistent conversations:
+
+```python
+from strands import Agent
+from strands.session.file_session_manager import FileSessionManager
+from pathlib import Path
+
+# Setup session storage
+storage_dir = Path("./sessions")
+session_manager = FileSessionManager(
+    session_id="user_123",
+    storage_dir=str(storage_dir),
+)
+
+# Agent with memory
+agent = Agent(
+    model=model,
+    session_manager=session_manager,
+    system_prompt="You are a friendly assistant",
+)
+
+# Conversation is automatically persisted
+response1 = agent("My name is Alice")
+response2 = agent("What's my name?")  # Remembers "Alice"
+```
+
+*Source: [course/aws_strands/02_session_management/main.py:22-56](~/workspace/source/course/aws_strands/02_session_management/main.py)*
+
+### Models
+
+Strands supports multiple model providers via LiteLLM:
+
+<Tabs>
+  <Tab title="Nebius">
+    ```python
+    from strands.models.litellm import LiteLLMModel
+    import os
+
+    model = LiteLLMModel(
+        client_args={"api_key": os.getenv("NEBIUS_API_KEY")},
+        model_id="nebius/deepseek-ai/DeepSeek-V3-0324",
+        params={
+            "max_tokens": 1500,
+            "temperature": 0.7,
+        },
+    )
+    ```
+  </Tab>
+  
+  <Tab title="OpenAI">
+    ```python
+    model = LiteLLMModel(
+        client_args={"api_key": os.getenv("OPENAI_API_KEY")},
+        model_id="gpt-4-turbo-preview",
+        params={"max_tokens": 2000},
+    )
+    ```
+  </Tab>
+  
+  <Tab title="Anthropic">
+    ```python
+    model = LiteLLMModel(
+        client_args={"api_key": os.getenv("ANTHROPIC_API_KEY")},
+        model_id="anthropic/claude-3-5-sonnet-20241022",
+        params={"max_tokens": 4096},
+    )
+    ```
+  </Tab>
+</Tabs>
+
+### Tools
+
+Strands provides built-in tools and supports custom tools:
+
+<CodeGroup>
+```python Built-in Tools
+from strands_tools import http_request, python_repl, brave_search
+
+agent = Agent(
+    system_prompt="You can make HTTP requests and run Python code",
+    tools=[http_request, python_repl],
+    model=model,
+)
+```
+
+```python Custom Tools
+from strands import tool
+
+@tool
+def calculate_tax(amount: float, tax_rate: float) -> float:
+    """
+    Calculate tax on an amount.
+    
+    Args:
+        amount: Base amount
+        tax_rate: Tax rate as decimal (e.g., 0.08 for 8%)
+    
+    Returns:
+        Total amount including tax
+    """
+    return amount * (1 + tax_rate)
+
+agent = Agent(
+    system_prompt="Help users with tax calculations",
+    tools=[calculate_tax],
+    model=model,
+)
+```
+</CodeGroup>
+
+## Common Patterns
+
+### Pattern 1: Basic Agent with Tools
+
+Simplest pattern for tool-using agents:
+
+```python
+import os
+from dotenv import load_dotenv
+from strands import Agent
+from strands.models.litellm import LiteLLMModel
+from strands_tools import http_request
+
+load_dotenv()
+
+WEATHER_PROMPT = """
+You are a weather assistant with HTTP capabilities.
+Use the National Weather Service API:
+1. Get coordinates: https://api.weather.gov/points/{latitude},{longitude}
+2. Use returned forecast URL to get weather data
+3. Present information in a clear, user-friendly format
+"""
+
+model = LiteLLMModel(
+    client_args={"api_key": os.getenv("NEBIUS_API_KEY")},
+    model_id="nebius/deepseek-ai/DeepSeek-V3-0324",
+    params={"max_tokens": 1500, "temperature": 0.7},
+)
+
+agent = Agent(
+    system_prompt=WEATHER_PROMPT,
+    tools=[http_request],
+    model=model,
+)
+
+response = agent("Compare temperature in New York and Chicago")
+print(response)
+```
+
+*Based on: [starter_ai_agents/aws_strands_starter/main.py](~/workspace/source/starter_ai_agents/aws_strands_starter/main.py)*
+
+### Pattern 2: Persistent Conversations
+
+Add memory to agents for context retention:
+
+<Steps>
+  <Step title="Import Session Manager">
+    ```python
+    from strands.session.file_session_manager import FileSessionManager
+    from pathlib import Path
+    ```
+  </Step>
+  
+  <Step title="Configure Storage">
+    ```python
+    base_dir = Path(__file__).parent.resolve()
+    storage_dir = base_dir / "tmp" / "sessions"
+    
+    session_manager = FileSessionManager(
+        session_id="user_alice_123",
+        storage_dir=str(storage_dir),
+    )
+    ```
+  </Step>
+  
+  <Step title="Create Agent with Memory">
+    ```python
+    agent = Agent(
+        model=model,
+        session_manager=session_manager,
+        system_prompt="You are a friendly assistant",
+    )
+    ```
+  </Step>
+  
+  <Step title="Use Across Sessions">
+    ```python
+    # First session
+    print("User: My name is Alice")
+    response1 = agent("My name is Alice")
+    print(f"Agent: {response1}")
+    
+    # Later session (same session_id)
+    print("\nUser: What's my name?")
+    response2 = agent("What's my name?")
+    print(f"Agent: {response2}")  # Remembers "Alice"
+    ```
+  </Step>
+</Steps>
+
+*Source: [course/aws_strands/02_session_management/main.py](~/workspace/source/course/aws_strands/02_session_management/main.py)*
+
+### Pattern 3: Human-in-the-Loop
+
+Agents that request human input or approval:
+
+```python
+from strands import Agent, tool
+from strands.models.litellm import LiteLLMModel
+
+@tool
+def request_human_input(question: str) -> str:
+    """
+    Ask the human user for input.
+    
+    Args:
+        question: What to ask the user
+    
+    Returns:
+        User's response
+    """
+    print(f"\n🤖 Agent asks: {question}")
+    return input("👤 Your answer: ")
+
+@tool
+def request_approval(action: str, details: str) -> bool:
+    """
+    Request human approval before taking an action.
+    
+    Args:
+        action: Action to perform
+        details: Details about the action
+    
+    Returns:
+        True if approved, False otherwise
+    """
+    print(f"\n🤖 Agent requests approval:")
+    print(f"   Action: {action}")
+    print(f"   Details: {details}")
+    response = input("👤 Approve? (yes/no): ")
+    return response.lower() in ['yes', 'y']
+
+model = LiteLLMModel(
+    client_args={"api_key": os.getenv("NEBIUS_API_KEY")},
+    model_id="nebius/deepseek-ai/DeepSeek-V3-0324",
+)
+
+agent = Agent(
+    system_prompt="""
+    You help users complete tasks, but must:
+    1. Ask for clarification when needed using request_human_input
+    2. Get approval before sensitive actions using request_approval
+    """,
+    tools=[request_human_input, request_approval],
+    model=model,
+)
+
+response = agent("Send an email to the team about the project update")
+```
+
+*Inspired by: Course Lesson 5 - Human-in-the-Loop Agent*
+
+### Pattern 4: Multi-Agent with Handoffs
+
+Agents that can hand off work to specialized agents:
+
+```python
+from strands import Agent, tool
+from strands.models.litellm import LiteLLMModel
+import os
+
+model = LiteLLMModel(
+    client_args={"api_key": os.getenv("NEBIUS_API_KEY")},
+    model_id="nebius/deepseek-ai/DeepSeek-V3-0324",
+)
+
+# Specialized agents
+tech_agent = Agent(
+    system_prompt="You are a technical support specialist.",
+    model=model,
+)
+
+billing_agent = Agent(
+    system_prompt="You are a billing specialist.",
+    model=model,
+)
+
+# Tools for handoff
+@tool
+def handoff_to_tech(issue: str) -> str:
+    """Transfer to technical support."""
+    return tech_agent(f"Handle this tech issue: {issue}")
+
+@tool
+def handoff_to_billing(query: str) -> str:
+    """Transfer to billing department."""
+    return billing_agent(f"Handle this billing query: {query}")
+
+# Orchestrator agent
+triage_agent = Agent(
+    system_prompt="""
+    You are a customer service triage agent.
+    Route technical issues to tech support.
+    Route billing questions to billing.
+    """,
+    tools=[handoff_to_tech, handoff_to_billing],
+    model=model,
+)
+
+response = triage_agent("My account was charged twice")
+```
+
+*Inspired by: Course Lesson 6.2 - Swarm Agent Pattern*
+
+### Pattern 5: MCP Integration
+
+Connect to external tools via Model Context Protocol:
+
+```python
+import os
+from strands import Agent
+from strands.models.litellm import LiteLLMModel
+from strands.tools.mcp import MCPToolkit
+
+model = LiteLLMModel(
+    client_args={"api_key": os.getenv("NEBIUS_API_KEY")},
+    model_id="nebius/deepseek-ai/DeepSeek-V3-0324",
+)
+
+# Connect to MCP server (e.g., GitHub)
+mcp_toolkit = MCPToolkit(
+    server_command="npx",
+    server_args=["-y", "@modelcontextprotocol/server-github"],
+    env_vars={
+        "GITHUB_PERSONAL_ACCESS_TOKEN": os.getenv("GITHUB_TOKEN")
+    }
+)
+
+agent = Agent(
+    system_prompt="You can interact with GitHub repositories",
+    tools=[mcp_toolkit],
+    model=model,
+)
+
+response = agent("List recent issues in owner/repo")
+```
+
+*Inspired by: Course Lesson 4 - MCP Agent*
+
+## AWS Strands Course
+
+The repository includes a comprehensive 8-lesson course:
+
+<Steps>
+  <Step title="Lesson 1: Basic Agent">
+    Create your first agent with tools
+    
+    **Location**: `course/aws_strands/01_basic_agent/`
+  </Step>
+  
+  <Step title="Lesson 2: Session Management">
+    Add memory and conversation persistence
+    
+    **Location**: `course/aws_strands/02_session_management/`
+  </Step>
+  
+  <Step title="Lesson 3: Structured Output">
+    Extract structured data with Pydantic
+    
+    **Location**: `course/aws_strands/03_structured_output/`
+  </Step>
+  
+  <Step title="Lesson 4: MCP Integration">
+    Connect to external tools via MCP
+    
+    **Location**: `course/aws_strands/04_mcp_agent/`
+  </Step>
+  
+  <Step title="Lesson 5: Human-in-the-Loop">
+    Request human input and approval
+    
+    **Location**: `course/aws_strands/05_human_in_the_loop_agent/`
+  </Step>
+  
+  <Step title="Lesson 6: Multi-Agent Patterns">
+    - Agent as Tools
+    - Swarm Pattern
+    - Graph-based Workflows
+    - Sequential Pipelines
+    
+    **Location**: `course/aws_strands/06_multi_agent_pattern/`
+  </Step>
+  
+  <Step title="Lesson 7: Observability">
+    OpenTelemetry and Langfuse monitoring
+    
+    **Location**: `course/aws_strands/07_observability/`
+  </Step>
+  
+  <Step title="Lesson 8: Guardrails">
+    Safety measures and content filtering
+    
+    **Location**: `course/aws_strands/08_guardrails/`
+  </Step>
+</Steps>
+
+## Real Examples from Repository
+
+<CardGroup cols={2}>
+  <Card title="Weather Agent" icon="cloud" href="/examples/starter/aws-strands">
+    Basic agent with HTTP tools for weather queries
+  </Card>
+  
+  <Card title="Complete Course" icon="graduation-cap" href="/courses/aws-strands-overview">
+    8-lesson progressive course from basics to production
+  </Card>
+</CardGroup>
+
+## Configuration
+
+### Environment Variables
+
+```bash
+# .env file
+NEBIUS_API_KEY=your_nebius_api_key
+OPENAI_API_KEY=your_openai_api_key  # If using OpenAI
+ANTHROPIC_API_KEY=your_anthropic_api_key  # If using Claude
+
+# For MCP servers
+GITHUB_PERSONAL_ACCESS_TOKEN=your_github_token
+```
+
+### Agent Parameters
+
+<ParamField path="system_prompt" type="string" required>
+  Instructions defining the agent's behavior and capabilities
+</ParamField>
+
+<ParamField path="model" type="Model" required>
+  LiteLLMModel or other model instance
+</ParamField>
+
+<ParamField path="tools" type="list[Tool]" default="[]">
+  Functions and tools available to the agent
+</ParamField>
+
+<ParamField path="session_manager" type="SessionManager">
+  For conversation persistence (FileSessionManager, etc.)
+</ParamField>
+
+### LiteLLMModel Parameters
+
+<ParamField path="client_args" type="dict" required>
+  Configuration including `api_key`
+</ParamField>
+
+<ParamField path="model_id" type="string" required>
+  Model identifier (e.g., "nebius/deepseek-ai/DeepSeek-V3-0324")
+</ParamField>
+
+<ParamField path="params" type="dict" default="{}">
+  Model parameters like `max_tokens`, `temperature`
+</ParamField>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Use Session Management for Continuity">
+    Always use session managers for multi-turn conversations:
+    
+    ```python
+    # ✓ Good: Persistent memory
+    session_manager = FileSessionManager(
+        session_id=f"user_{user_id}",
+        storage_dir="./sessions"
+    )
+    agent = Agent(model=model, session_manager=session_manager)
+    
+    # ✗ Bad: No memory between calls
+    agent = Agent(model=model)  # Forgets after each call
+    ```
+  </Accordion>
+  
+  <Accordion title="Clear System Prompts">
+    Write detailed system prompts with:
+    - Agent's role and capabilities
+    - How to use tools
+    - Output format expectations
+    - Error handling guidance
+    
+    ```python
+    system_prompt = """
+    You are a weather assistant with HTTP capabilities.
+    
+    When retrieving weather:
+    1. First get coordinates: https://api.weather.gov/points/{lat},{lon}
+    2. Use the forecast URL from the response
+    3. Format weather data in a clear, readable way
+    4. Handle errors gracefully
+    
+    Always explain weather conditions in user-friendly terms.
+    """
+    ```
+  </Accordion>
+  
+  <Accordion title="Implement Human-in-the-Loop for Sensitive Actions">
+    Request approval before:
+    - Sending emails or messages
+    - Making purchases or payments
+    - Deleting or modifying data
+    - External API calls with side effects
+    
+    ```python
+    @tool
+    def request_approval(action: str) -> bool:
+        print(f"Agent wants to: {action}")
+        return input("Approve? (yes/no): ").lower() == 'yes'
+    ```
+  </Accordion>
+  
+  <Accordion title="Use MCP for External Integrations">
+    Leverage MCP servers for:
+    - GitHub operations
+    - Database queries
+    - File system access
+    - Custom enterprise tools
+    
+    This provides standardized, secure tool access.
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Session Not Persisting">
+    - Verify `storage_dir` exists and is writable
+    - Use same `session_id` across calls
+    - Check session files are being created
+    - Ensure `session_manager` is passed to Agent
+    
+    ```python
+    # Debug: Check session file
+    import os
+    session_file = f"{storage_dir}/{session_id}.json"
+    print(f"Session file exists: {os.path.exists(session_file)}")
+    ```
+  </Accordion>
+  
+  <Accordion title="Tool Not Being Called">
+    - Verify tool docstring is clear and descriptive
+    - Check system_prompt mentions when to use the tool
+    - Test tool function works independently
+    - Enable verbose logging to see tool consideration
+  </Accordion>
+  
+  <Accordion title="MCP Server Connection Failed">
+    - Verify npm package is installed: `npx -y @modelcontextprotocol/server-github`
+    - Check environment variables are set correctly
+    - Test MCP server independently
+    - Review server command and args
+  </Accordion>
+  
+  <Accordion title="Model API Errors">
+    Verify LiteLLM model ID format:
+    
+    ```python
+    # Correct formats:
+    "nebius/deepseek-ai/DeepSeek-V3-0324"  # Nebius
+    "gpt-4-turbo-preview"  # OpenAI
+    "anthropic/claude-3-5-sonnet-20241022"  # Anthropic
+    
+    # Check API key is set
+    import os
+    print(f"API key set: {bool(os.getenv('NEBIUS_API_KEY'))}")
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Take the Course" icon="book" href="/courses/aws-strands-overview">
+    Work through all 8 lessons for comprehensive understanding
+  </Card>
+  
+  <Card title="Session Management" icon="clock" href="/courses/aws-strands/session-management">
+    Implement persistent memory for your agents
+  </Card>
+  
+  <Card title="Multi-Agent Patterns" icon="users" href="/courses/aws-strands/multi-agent-patterns">
+    Explore agent handoffs, swarms, and graph workflows
+  </Card>
+  
+  <Card title="Observability" icon="chart-line" href="/courses/aws-strands/observability">
+    Integrate OpenTelemetry and Langfuse for production monitoring
+  </Card>
+</CardGroup>

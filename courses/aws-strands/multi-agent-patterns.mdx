@@ -1,0 +1,382 @@
+---
+title: 'Lesson 06: Multi-Agent Patterns'
+description: 'Build complex systems with multiple collaborating agents'
+icon: 'users'
+---
+
+# Advanced Multi-Agent Patterns
+
+Welcome to the final and most advanced lesson in the AWS Strands course! Here, you'll move beyond single agents and explore powerful patterns for building complex systems where multiple agents collaborate to achieve a goal.
+
+## Learning Objectives
+
+<CardGroup cols={2}>
+  <Card title="Hierarchical Systems" icon="sitemap">
+    Design agent systems with clear delegation patterns
+  </Card>
+  <Card title="Dynamic Swarms" icon="bees">
+    Build self-organizing agent swarms for complex problems
+  </Card>
+  <Card title="Graph Workflows" icon="diagram-project">
+    Create structured, predictable workflows
+  </Card>
+  <Card title="Pattern Selection" icon="compass">
+    Choose the right pattern for different use cases
+  </Card>
+</CardGroup>
+
+## Multi-Agent Patterns Overview
+
+Strands provides high-level abstractions for orchestrating multi-agent workflows. We'll cover four key patterns, each with distinct advantages:
+
+### 1. Agent as Tools
+
+<Card title="Hierarchical Delegation" icon="sitemap">
+  A hierarchical pattern where a "manager" agent delegates tasks to specialized "worker" agents.
+  
+  **Best for**: Clear task decomposition, centralized control
+  
+  **Use cases**: Customer service, content creation, research workflows
+  
+  **Advantages**: Predictable, easy to debug, clear responsibility boundaries
+</Card>
+
+**Architecture:**
+```
+User Query
+    ↓
+Orchestrator Agent (Router)
+    ↓
+┌─────────────────┬─────────────────┬─────────────────┐
+│ Research Agent  │ Product Agent   │ Travel Agent    │
+│ (Factual Info)  │ (Recommendations)│ (Itineraries)   │
+└─────────────────┴─────────────────┴─────────────────┘
+    ↓
+Combined Response
+```
+
+**Example: Specialized Agents**
+```python
+from strands.tools import tool
+
+@tool
+def research_assistant(query: str) -> str:
+    """A specialized agent for research-related queries."""
+    research_agent = Agent(
+        model=LLM,
+        system_prompt="You are a specialized research assistant.",
+        tools=[retrieve, http_request],
+    )
+    return str(research_agent(query))
+
+# Orchestrator uses these agents as tools
+orchestrator = Agent(
+    model=model,
+    tools=[research_assistant, product_assistant, travel_assistant],
+    system_prompt="Route queries to the appropriate specialist."
+)
+```
+
+### 2. Swarm Intelligence
+
+<Card title="Dynamic Self-Organization" icon="diagram-venn">
+  A dynamic and decentralized pattern where agents can intelligently hand off tasks to each other.
+  
+  **Best for**: Open-ended problems, creative tasks, exploration
+  
+  **Use cases**: Software development, research, creative writing
+  
+  **Advantages**: Flexible, emergent behavior, self-organizing
+</Card>
+
+**Architecture:**
+```
+    Agent A
+      ↕️
+    Agent B ⇄ Agent C
+      ↕️      ↕️
+    Agent D ⇄ Agent E
+    
+(Agents dynamically hand off tasks)
+```
+
+**Key Features:**
+- Agents can transfer control to each other
+- No central orchestrator
+- Emergent problem-solving behavior
+- Flexible task routing
+
+### 3. Graph-Based Workflows
+
+<Card title="Structured Execution" icon="network-wired">
+  A structured pattern where you define a predictable, directed workflow for your agents.
+  
+  **Best for**: Production systems, repeatable processes, compliance
+  
+  **Use cases**: Data pipelines, approval workflows, quality assurance
+  
+  **Advantages**: Reliable, auditable, parallel execution
+</Card>
+
+**Architecture:**
+```
+[Start] → [Agent A] → [Agent B]
+              ↓          ↓
+         [Agent C] → [Agent D] → [End]
+```
+
+**Key Features:**
+- Explicit workflow definition
+- Parallel execution support
+- Conditional branches
+- State management
+
+### 4. Workflow Agent
+
+<Card title="Stateful Orchestration" icon="gears">
+  The most advanced pattern combining stateful workflows with conditional logic.
+  
+  **Best for**: Complex business processes, adaptive systems
+  
+  **Use cases**: Customer onboarding, dynamic content generation
+  
+  **Advantages**: Stateful, conditional, highly flexible
+</Card>
+
+**Key Features:**
+- State persistence across steps
+- Conditional routing
+- Error handling and retries
+- Complex business logic
+
+## Pattern Comparison
+
+| Pattern | Complexity | Control | Flexibility | Best Use Case |
+|---------|------------|---------|-------------|---------------|
+| **Agent as Tools** | ⭐⭐ | Centralized | Medium | Customer service, content creation |
+| **Swarm Intelligence** | ⭐⭐⭐ | Decentralized | High | Software development, research |
+| **Graph-Based** | ⭐⭐⭐ | Structured | Medium | Data pipelines, compliance |
+| **Workflow Agent** | ⭐⭐⭐⭐ | Hybrid | Very High | Business processes, adaptive systems |
+
+## Multi-Agent Patterns Overview
+
+This lesson covers multiple patterns for orchestrating multiple agents:
+
+<CardGroup cols={2}>
+  <Card 
+    title="Agent as Tools" 
+    icon="wrench"
+  >
+    Build an orchestrator agent that delegates tasks to specialized worker agents
+    
+    **Complexity**: ⭐⭐
+  </Card>
+  
+  <Card 
+    title="Swarm Intelligence" 
+    icon="bees"
+  >
+    Create dynamic agent swarms that self-organize to solve problems
+    
+    **Complexity**: ⭐⭐⭐
+  </Card>
+  
+  <Card 
+    title="Graph-Based Workflows" 
+    icon="diagram-project"
+  >
+    Define explicit, structured workflows for multi-agent collaboration
+    
+    **Complexity**: ⭐⭐⭐
+  </Card>
+  
+  <Card 
+    title="Workflow Agent" 
+    icon="gears"
+  >
+    Build complex, stateful workflows with conditional logic
+    
+    **Complexity**: ⭐⭐⭐⭐
+  </Card>
+</CardGroup>
+
+## Quick Start Guide
+
+Each sub-lesson includes:
+
+<CardGroup cols={3}>
+  <Card title="Complete Code" icon="code">
+    Full, working examples
+  </Card>
+  <Card title="Real Use Cases" icon="briefcase">
+    Production scenarios
+  </Card>
+  <Card title="Best Practices" icon="star">
+    Expert guidance
+  </Card>
+  <Card title="Configuration" icon="sliders">
+    Tuning options
+  </Card>
+  <Card title="Troubleshooting" icon="wrench">
+    Common issues
+  </Card>
+  <Card title="Experiments" icon="flask">
+    Try-it-yourself tasks
+  </Card>
+</CardGroup>
+
+## Prerequisites
+
+Before starting this lesson, ensure you have:
+
+<Steps>
+  <Step title="Complete Previous Lessons">
+    Finish [Lesson 05: Human-in-the-Loop](/courses/aws-strands/human-in-the-loop)
+  </Step>
+  
+  <Step title="Understand Basic Concepts">
+    - Agent creation and configuration
+    - Tool usage
+    - System prompts
+    - Session management
+  </Step>
+  
+  <Step title="Python Knowledge">
+    - Familiarity with Python 3.10+
+    - Understanding of async/await (for advanced patterns)
+    - Basic knowledge of decorators
+  </Step>
+  
+  <Step title="Environment Setup">
+    - API keys configured (Nebius, OpenAI, etc.)
+    - Dependencies installed (`strands`, `strands-tools`)
+    - `uv` package manager (optional but recommended)
+  </Step>
+</Steps>
+
+## When to Use Multi-Agent Patterns
+
+<AccordionGroup>
+  <Accordion title="Use Multi-Agent When...">
+    ✅ Tasks require multiple specialized skills
+    
+    ✅ Problems need to be broken into subtasks
+    
+    ✅ You need parallel processing
+    
+    ✅ Different agents need different models/tools
+    
+    ✅ You want to isolate concerns
+    
+    ✅ Complex workflows require orchestration
+  </Accordion>
+  
+  <Accordion title="Avoid Multi-Agent When...">
+    ❌ Simple, single-purpose tasks
+    
+    ❌ Low latency is critical (overhead from multiple agents)
+    
+    ❌ Budget constraints (multiple LLM calls)
+    
+    ❌ Task doesn't benefit from specialization
+    
+    ❌ Coordination overhead exceeds benefits
+  </Accordion>
+</AccordionGroup>
+
+## Example: Quick Agent-as-Tools Demo
+
+Here's a quick taste of what you'll learn:
+
+```python
+import os
+from strands import Agent
+from strands.models.litellm import LiteLLMModel
+from strands.tools import tool
+
+# Define specialized worker agents as tools
+@tool
+def math_expert(query: str) -> str:
+    """Expert in mathematical calculations and problem-solving."""
+    model = LiteLLMModel(
+        client_args={"api_key": os.getenv("NEBIUS_API_KEY")},
+        model_id="nebius/deepseek-ai/DeepSeek-V3-0324",
+    )
+    agent = Agent(
+        model=model,
+        system_prompt="You are a math expert. Solve problems step-by-step.",
+    )
+    return str(agent(query))
+
+@tool
+def science_expert(query: str) -> str:
+    """Expert in scientific concepts and explanations."""
+    model = LiteLLMModel(
+        client_args={"api_key": os.getenv("NEBIUS_API_KEY")},
+        model_id="nebius/deepseek-ai/DeepSeek-V3-0324",
+    )
+    agent = Agent(
+        model=model,
+        system_prompt="You are a science expert. Explain concepts clearly.",
+    )
+    return str(agent(query))
+
+# Create orchestrator that routes to specialists
+orchestrator = Agent(
+    model=LiteLLMModel(
+        client_args={"api_key": os.getenv("NEBIUS_API_KEY")},
+        model_id="nebius/deepseek-ai/DeepSeek-V3-0324",
+    ),
+    tools=[math_expert, science_expert],
+    system_prompt="""You are a master assistant. Route queries:
+    - Math problems → math_expert
+    - Science questions → science_expert
+    - Simple questions → answer directly
+    """,
+)
+
+# Use the orchestrator
+response = orchestrator("Calculate the speed of light and explain its significance")
+print(response)
+# The orchestrator will call both math_expert and science_expert!
+```
+
+## Common Challenges
+
+<Warning>
+**Multi-agent systems introduce complexity. Be aware of:**
+
+- **Latency**: Multiple LLM calls increase response time
+- **Cost**: More agents = more API calls = higher costs
+- **Coordination**: Agents may misunderstand handoffs
+- **Debugging**: Harder to trace issues across multiple agents
+- **Context Loss**: Information may be lost between agent transitions
+</Warning>
+
+## What You'll Learn
+
+By the end of this lesson series, you'll be able to:
+
+<Check>
+- Design hierarchical agent systems with clear responsibilities
+- Implement dynamic swarm patterns for creative problem-solving
+- Build graph-based workflows for production systems
+- Create complex stateful workflows with conditional logic
+- Choose the right pattern for your specific use case
+- Debug and optimize multi-agent systems
+</Check>
+
+## Start Learning
+
+Ready to build your first multi-agent system? Explore the patterns in the source code at `course/aws_strands/06_multi_agent_pattern/` to see complete implementations.
+
+## Resources
+
+<CardGroup cols={2}>
+  <Card title="Video Playlist" icon="youtube" href="https://www.youtube.com/playlist?list=PLMZM1DAlf0Lrc43ZtUXAwYu9DhnqxzRKZ">
+    Watch all multi-agent patterns on YouTube
+  </Card>
+  <Card title="Strands Documentation" icon="book" href="https://strandsagents.com/latest/documentation/docs/">
+    Read the official multi-agent docs
+  </Card>
+</CardGroup>

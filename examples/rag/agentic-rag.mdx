@@ -1,0 +1,393 @@
+---
+title: Agentic RAG
+description: Build intelligent RAG systems with Agno framework, LanceDB vector storage, and OpenAI embeddings
+---
+
+## Overview
+
+Agentic RAG combines Retrieval-Augmented Generation with intelligent agent capabilities using the Agno framework. This example demonstrates how to create a knowledge base from web URLs, store documents in a vector database, and query them using an AI agent with semantic search.
+
+## Key Features
+
+- **Dynamic Knowledge Base**: Load multiple web URLs into a persistent vector database
+- **Intelligent Retrieval**: Advanced semantic search using OpenAI embeddings
+- **Conversational Interface**: Streamlit-based chat for natural interactions
+- **AI Observability**: Integrated with Arize Phoenix for monitoring and tracing
+- **Real-time Streaming**: Get responses as they're generated
+- **Vector Search**: Lightning-fast similarity search using LanceDB
+
+## Architecture
+
+```mermaid
+graph LR
+    A[Web URLs] --> B[URL Knowledge]
+    B --> C[OpenAI Embeddings]
+    C --> D[LanceDB Vector DB]
+    E[User Query] --> F[Agno Agent]
+    D --> F
+    F --> G[GPT-4o]
+    G --> H[RAG Response]
+```
+
+## Vector Database Setup
+
+### LanceDB Configuration
+
+```python
+from agno.vectordb.lancedb import LanceDb, SearchType
+from agno.embedder.openai import OpenAIEmbedder
+
+# Configure vector database
+vector_db = LanceDb(
+    table_name="mcp-docs-knowledge-base",  # Table name for storing vectors
+    uri="tmp/lancedb",                     # Local storage path
+    search_type=SearchType.vector,         # Vector similarity search
+    embedder=OpenAIEmbedder(id="text-embedding-3-small")  # Embedding model
+)
+```
+
+<Info>
+**LanceDB** provides high-performance vector storage with:
+- Fast similarity search
+- Columnar storage format
+- Native support for embeddings
+- ACID transactions
+</Info>
+
+## Implementation
+
+### Knowledge Base Loading
+
+```python
+from agno.knowledge.url import UrlKnowledge
+from agno.vectordb.lancedb import LanceDb, SearchType
+from agno.embedder.openai import OpenAIEmbedder
+
+def load_knowledge_base(urls: list[str] = None):
+    """Load URLs into vector database."""
+    knowledge_base = UrlKnowledge(
+        urls=urls or [],
+        vector_db=LanceDb(
+            table_name="mcp-docs-knowledge-base",
+            uri="tmp/lancedb",
+            search_type=SearchType.vector,
+            embedder=OpenAIEmbedder(id="text-embedding-3-small"),
+        ),
+    )
+    knowledge_base.load()  # Downloads, chunks, embeds, and stores
+    return knowledge_base
+```
+
+### RAG Agent Creation
+
+```python
+from agno.agent import Agent, RunResponseEvent
+from agno.models.openai import OpenAIChat
+from typing import Iterator
+
+def agentic_rag_response(
+    urls: list[str] = None, 
+    query: str = ""
+) -> Iterator[RunResponseEvent]:
+    """Create RAG agent and stream response."""
+    # Load knowledge base
+    knowledge_base = load_knowledge_base(urls)
+    
+    # Create agent with knowledge
+    agent = Agent(
+        model=OpenAIChat(id="gpt-4o"),
+        knowledge=knowledge_base,
+        search_knowledge=True,  # Enable knowledge search
+        markdown=True,
+    )
+    
+    # Stream response
+    response: Iterator[RunResponseEvent] = agent.run(query, stream=True)
+    return response
+```
+
+### Embedding Pipeline
+
+The knowledge loading process:
+
+1. **URL Fetching**: Downloads content from web URLs
+2. **Text Extraction**: Extracts readable text from HTML
+3. **Chunking**: Splits text into semantic chunks
+4. **Embedding**: Generates embeddings using OpenAI
+5. **Storage**: Stores vectors in LanceDB
+
+```python
+# The knowledge base automatically:
+# 1. Fetches URL content
+# 2. Chunks text (typically 512-1024 tokens)
+# 3. Generates embeddings via OpenAI API
+# 4. Stores in LanceDB with metadata
+
+knowledge_base.load()  # All steps happen here
+```
+
+## Arize Phoenix Observability
+
+### Phoenix Integration
+
+```python
+import os
+from phoenix.otel import register
+
+# Set environment variables for Arize Phoenix
+os.environ["PHOENIX_CLIENT_HEADERS"] = f"api_key={os.getenv('ARIZE_PHOENIX_API_KEY')}"
+os.environ["PHOENIX_COLLECTOR_ENDPOINT"] = "https://app.phoenix.arize.com"
+
+# Configure the Phoenix tracer
+tracer_provider = register(
+    project_name="default",
+    auto_instrument=True,  # Automatically trace OpenAI calls
+)
+```
+
+<Info>
+**Arize Phoenix** provides:
+- Request tracing for all API calls
+- Performance monitoring (latency, token usage)
+- Error tracking and debugging
+- Usage analytics and insights
+</Info>
+
+## Streamlit Application
+
+```python
+import streamlit as st
+from typing import Iterator
+
+st.set_page_config(page_title="Agentic RAG", layout="wide")
+st.title("Agentic RAG with Agno & GPT-4o")
+
+# Sidebar: URL management
+with st.sidebar:
+    st.markdown("### 🧠 Knowledge Base URLs")
+    
+    if "urls" not in st.session_state:
+        st.session_state.urls = [""]
+    
+    # URL input fields
+    for i, url in enumerate(st.session_state.urls):
+        st.session_state.urls[i] = st.text_input(
+            f"URL {i+1}",
+            value=url,
+            key=f"url_{i}",
+            label_visibility="collapsed"
+        )
+    
+    # Add URL button
+    if st.button("➕"):
+        if st.session_state.urls and st.session_state.urls[-1].strip() != "":
+            st.session_state.urls.append("")
+    
+    # Load knowledge base
+    if st.button("Load Knowledge Base"):
+        urls = [u for u in st.session_state.urls if u.strip()]
+        urls = list(dict.fromkeys(urls))  # Remove duplicates
+        
+        if urls:
+            with st.spinner("Loading knowledge base..."):
+                try:
+                    knowledge_base = load_knowledge_base(urls)
+                    st.session_state.docs_loaded = True
+                    st.session_state.loaded_urls = urls.copy()
+                    st.success(f"Loaded {len(urls)} URL(s)!")
+                except Exception as e:
+                    st.error(f"Error: {str(e)}")
+        else:
+            st.warning("Please add at least one URL.")
+    
+    # Reset button
+    if st.button("🔄 Reset KB"):
+        st.session_state.docs_loaded = False
+        if 'loaded_urls' in st.session_state:
+            del st.session_state['loaded_urls']
+        st.success("Knowledge base reset!")
+        st.rerun()
+
+# Chat interface
+query = st.chat_input("Ask a question")
+
+if query:
+    if not st.session_state.get('docs_loaded', False):
+        st.warning("Please load the knowledge base first.")
+    else:
+        loaded_urls = st.session_state.loaded_urls
+        response = agentic_rag_response(loaded_urls, query)
+        
+        st.markdown("#### Answer")
+        answer = ""
+        answer_placeholder = st.empty()
+        
+        # Stream response
+        for content in response:
+            if hasattr(content, 'event') and content.event == "RunResponseContent":
+                answer += content.content
+                answer_placeholder.markdown(answer)
+```
+
+## Vector Search Process
+
+### Similarity Search
+
+When a query is made:
+
+1. **Query Embedding**: User question is embedded using OpenAI
+2. **Vector Search**: LanceDB finds similar document chunks
+3. **Context Retrieval**: Top-k most relevant chunks are retrieved
+4. **Augmented Prompt**: Retrieved context is added to the prompt
+5. **LLM Generation**: GPT-4o generates answer with context
+
+```python
+# This happens automatically when agent.run() is called
+# with search_knowledge=True:
+
+# 1. Query embedding
+query_vector = embedder.embed(query)
+
+# 2. Vector search in LanceDB
+results = vector_db.search(
+    query_vector,
+    limit=5,  # Top 5 most similar chunks
+    metric="cosine"  # Cosine similarity
+)
+
+# 3. Context is automatically added to prompt
+# 4. LLM generates response with context
+```
+
+## Configuration Options
+
+### Vector Database Settings
+
+<ParamField path="table_name" type="string" required>
+  Name of the LanceDB table for storing vectors
+</ParamField>
+
+<ParamField path="uri" type="string" default="tmp/lancedb">
+  Local storage path for the vector database
+</ParamField>
+
+<ParamField path="search_type" type="SearchType" default="vector">
+  Search algorithm: `vector` for similarity search
+</ParamField>
+
+### Embedding Settings
+
+<ParamField path="embedder" type="Embedder" required>
+  Embedding model - `OpenAIEmbedder(id="text-embedding-3-small")`
+</ParamField>
+
+### Agent Settings
+
+<ParamField path="search_knowledge" type="bool" default="false">
+  Enable automatic knowledge base search for queries
+</ParamField>
+
+<ParamField path="markdown" type="bool" default="false">
+  Format responses in markdown
+</ParamField>
+
+## Installation
+
+```bash
+git clone https://github.com/Arindam200/awesome-ai-apps.git
+cd rag_apps/agentic_rag
+uv sync
+```
+
+## Environment Setup
+
+Create a `.env` file:
+
+```bash
+OPENAI_API_KEY=your_openai_api_key_here
+ARIZE_PHOENIX_API_KEY=your_phoenix_api_key_here  # Optional
+```
+
+## Running the Application
+
+```bash
+uv run streamlit run main.py
+```
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Documentation Q&A" icon="book">
+    Load API docs and ask implementation questions
+  </Card>
+  <Card title="Research Assistant" icon="microscope">
+    Index research papers and query specific topics
+  </Card>
+  <Card title="Knowledge Base" icon="database">
+    Load internal documents for employee queries
+  </Card>
+  <Card title="Educational Content" icon="graduation-cap">
+    Index course materials and ask study questions
+  </Card>
+</CardGroup>
+
+## Performance Optimization
+
+<Steps>
+  <Step title="Choose Quality URLs">
+    Select URLs with high-quality, relevant content for better retrieval
+  </Step>
+  <Step title="Optimize Chunk Size">
+    Adjust chunking parameters based on content type
+  </Step>
+  <Step title="Use Appropriate Embeddings">
+    `text-embedding-3-small` is fast and cost-effective for most use cases
+  </Step>
+  <Step title="Monitor with Phoenix">
+    Use Arize Phoenix to track performance and optimize retrieval
+  </Step>
+</Steps>
+
+## Best Practices
+
+- **URL Selection**: Choose authoritative, well-structured content sources
+- **Knowledge Base Size**: Balance comprehensiveness with query performance
+- **Query Specificity**: More specific questions yield better results
+- **Regular Updates**: Reload knowledge base when source content changes
+- **Error Handling**: Implement retry logic for URL fetching failures
+
+## Troubleshooting
+
+### Common Issues
+
+<AccordionGroup>
+  <Accordion title="Knowledge base not loaded error">
+    Ensure you've clicked "Load Knowledge Base" after adding URLs and check that URLs are accessible
+  </Accordion>
+  <Accordion title="OpenAI API errors">
+    Verify your API key is correct and has sufficient credits. Check internet connectivity
+  </Accordion>
+  <Accordion title="Vector database issues">
+    Clear the `tmp/lancedb` directory if you encounter corruption. Restart the application
+  </Accordion>
+  <Accordion title="Poor retrieval quality">
+    Try more specific queries, add more relevant URLs, or adjust embedding model
+  </Accordion>
+</AccordionGroup>
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Agno Documentation" icon="book" href="https://docs.agno.com">
+    Official Agno framework documentation
+  </Card>
+  <Card title="LanceDB" icon="database" href="https://lancedb.com">
+    LanceDB vector database documentation
+  </Card>
+  <Card title="Arize Phoenix" icon="chart-line" href="https://phoenix.arize.com">
+    AI observability platform
+  </Card>
+  <Card title="OpenAI Embeddings" icon="brain" href="https://platform.openai.com/docs/guides/embeddings">
+    OpenAI embeddings guide
+  </Card>
+</CardGroup>

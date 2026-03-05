@@ -1,0 +1,430 @@
+---
+title: Web Automation Agent
+description: Browser automation agent using browser-use library to perform web tasks from natural language instructions
+---
+
+## Overview
+
+The Web Automation Agent is a powerful tool that uses the `browser-use` library to perform tasks in a web browser based on natural language instructions. Powered by large language models from Nebius Token Factory, it can navigate websites, interact with elements, and extract information automatically.
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Natural Language Control" icon="message">
+    Control browser with plain English instructions
+  </Card>
+  <Card title="Automated Navigation" icon="compass">
+    Navigate websites and interact with elements
+  </Card>
+  <Card title="Data Extraction" icon="database">
+    Extract and process information from web pages
+  </Card>
+  <Card title="AI-Powered" icon="brain">
+    Uses Nebius AI for intelligent task execution
+  </Card>
+</CardGroup>
+
+## Prerequisites
+
+<Steps>
+  <Step title="Python 3.7+">
+    Ensure Python 3.7 or higher is installed
+  </Step>
+  <Step title="Nebius AI API Key">
+    Get your API key from [Nebius Token Factory](https://dub.sh/nebius)
+  </Step>
+</Steps>
+
+## Installation
+
+<Steps>
+  <Step title="Clone the Repository">
+    ```bash
+    git clone https://github.com/Arindam200/awesome-ai-apps
+    cd simple_ai_agents/browser_agent
+    ```
+  </Step>
+  
+  <Step title="Install Dependencies">
+    Using uv:
+    ```bash
+    pip install uv
+    uv sync
+    ```
+    
+    Or using pip:
+    ```bash
+    pip install -r requirements.txt
+    ```
+  </Step>
+  
+  <Step title="Configure Environment">
+    Create a `.env` file:
+    ```env
+    NEBIUS_API_KEY="your_nebius_api_key_here"
+    ```
+  </Step>
+</Steps>
+
+## Implementation
+
+The browser automation agent is built using the browser-use library with Nebius AI:
+
+```python
+import asyncio
+import os
+from dotenv import load_dotenv
+from browser_use.llm import ChatOpenAI
+from browser_use import Agent
+
+# Load environment variables
+load_dotenv()
+
+api_key = os.getenv('NEBIUS_API_KEY')
+
+if not api_key:
+    raise ValueError('NEBIUS_API_KEY is not set')
+
+async def run_search():
+    agent = Agent(
+        task=(
+            "Go to flipkart.com, search for laptop, "
+            "sort by best rating, and give me the price "
+            "of the first result in markdown"
+        ),
+        llm=ChatOpenAI(
+            base_url='https://api.tokenfactory.nebius.com/v1',
+            model='Qwen/Qwen3-235B-A22B-Instruct-2507',
+            api_key=api_key,
+        ),
+        use_vision=False,
+    )
+    await agent.run()
+
+if __name__ == '__main__':
+    asyncio.run(run_search())
+```
+
+## How It Works
+
+The agent operates in several phases:
+
+<Steps>
+  <Step title="Task Understanding">
+    The LLM analyzes the natural language instruction and breaks it down into actionable steps
+  </Step>
+  
+  <Step title="Browser Control">
+    The agent launches a browser instance and navigates to the target website
+  </Step>
+  
+  <Step title="Element Interaction">
+    Interacts with page elements (search boxes, buttons, dropdowns) to complete the task
+  </Step>
+  
+  <Step title="Data Extraction">
+    Extracts the requested information from the final page state
+  </Step>
+  
+  <Step title="Output Formatting">
+    Presents the results in the requested format (e.g., Markdown)
+  </Step>
+</Steps>
+
+## Usage
+
+<Steps>
+  <Step title="Run the Agent">
+    ```bash
+    uv run main.py
+    ```
+    Or with Python:
+    ```bash
+    python main.py
+    ```
+  </Step>
+  
+  <Step title="Observe Browser">
+    The agent will launch a browser window and perform the specified task automatically
+  </Step>
+  
+  <Step title="View Results">
+    Final output will be printed to the console in the requested format
+  </Step>
+</Steps>
+
+## Example Tasks
+
+Here are example tasks you can perform with the browser automation agent:
+
+<CodeGroup>
+```python E-commerce Search
+Agent(
+    task="Go to amazon.com, search for 'wireless headphones', "
+         "sort by customer reviews, and extract the top 3 product names and prices",
+    llm=ChatOpenAI(...),
+)
+```
+
+```python Product Comparison
+Agent(
+    task="Go to flipkart.com, search for laptop, "
+         "sort by best rating, and give me the price of the first result",
+    llm=ChatOpenAI(...),
+)
+```
+
+```python Data Collection
+Agent(
+    task="Visit example.com/products, extract all product titles "
+         "and prices, format as a markdown table",
+    llm=ChatOpenAI(...),
+)
+```
+
+```python Form Filling
+Agent(
+    task="Go to example.com/contact, fill in the contact form with "
+         "name='John Doe', email='john@example.com', and submit",
+    llm=ChatOpenAI(...),
+)
+```
+</CodeGroup>
+
+## Configuration Options
+
+Customize the agent's behavior with these options:
+
+### Agent Parameters
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `task` | Natural language task description | Required |
+| `llm` | Language model configuration | Required |
+| `use_vision` | Enable visual page understanding | `False` |
+| `timeout` | Maximum execution time (seconds) | `60` |
+| `headless` | Run browser in headless mode | `False` |
+
+### LLM Configuration
+
+```python
+llm=ChatOpenAI(
+    base_url='https://api.tokenfactory.nebius.com/v1',
+    model='Qwen/Qwen3-235B-A22B-Instruct-2507',  # Model selection
+    api_key=api_key,
+    temperature=0.1,  # Lower = more deterministic
+)
+```
+
+<Note>
+  The agent uses an OpenAI-compatible API interface with Nebius Token Factory for model access.
+</Note>
+
+## Available Models
+
+Nebius Token Factory provides access to various models:
+
+<CardGroup cols={2}>
+  <Card title="Qwen3-235B" icon="brain">
+    **Large Model**
+    
+    Best for complex reasoning and multi-step tasks
+    
+    Model: `Qwen/Qwen3-235B-A22B-Instruct-2507`
+  </Card>
+  
+  <Card title="Qwen3-30B" icon="bolt">
+    **Fast Model**
+    
+    Faster execution for simpler tasks
+    
+    Model: `Qwen/Qwen3-30B-A3B`
+  </Card>
+</CardGroup>
+
+## Advanced Features
+
+### Vision-Enabled Tasks
+
+Enable visual understanding for complex page layouts:
+
+```python
+agent = Agent(
+    task="Find and click the blue 'Login' button on the page",
+    llm=ChatOpenAI(...),
+    use_vision=True,  # Enable visual page understanding
+)
+```
+
+<Warning>
+  Vision mode requires additional processing time and may increase API costs.
+</Warning>
+
+### Headless Mode
+
+Run browser without GUI for production environments:
+
+```python
+agent = Agent(
+    task="...",
+    llm=ChatOpenAI(...),
+    headless=True,  # No visible browser window
+)
+```
+
+### Custom Timeouts
+
+Set maximum execution time for tasks:
+
+```python
+agent = Agent(
+    task="...",
+    llm=ChatOpenAI(...),
+    timeout=120,  # 2 minutes
+)
+```
+
+## Error Handling
+
+The agent includes built-in error handling:
+
+<AccordionGroup>
+  <Accordion title="API Key Missing">
+    Error: `NEBIUS_API_KEY is not set`
+    
+    **Solution:** Ensure your `.env` file contains a valid API key:
+    ```env
+    NEBIUS_API_KEY=your_actual_key_here
+    ```
+  </Accordion>
+  
+  <Accordion title="Browser Launch Failed">
+    **Possible Causes:**
+    - Missing browser dependencies
+    - Port conflicts
+    
+    **Solution:** Ensure Chrome/Chromium is installed and ports are available
+  </Accordion>
+  
+  <Accordion title="Task Timeout">
+    **Cause:** Task exceeded maximum execution time
+    
+    **Solution:** Increase timeout or simplify the task
+  </Accordion>
+  
+  <Accordion title="Element Not Found">
+    **Cause:** Page structure changed or element doesn't exist
+    
+    **Solution:** Verify the website structure and update task description
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Clear Instructions" icon="message">
+    Provide detailed, step-by-step task descriptions for better results
+  </Card>
+  <Card title="Verify Selectors" icon="crosshairs">
+    Check that page elements are stable and accessible
+  </Card>
+  <Card title="Handle Waits" icon="clock">
+    Account for page load times in your task description
+  </Card>
+  <Card title="Error Recovery" icon="rotate">
+    Include retry logic for unreliable operations
+  </Card>
+</CardGroup>
+
+## Use Cases
+
+<Tabs>
+  <Tab title="E-commerce">
+    - Product price monitoring
+    - Inventory checking
+    - Competitive analysis
+    - Automated shopping
+  </Tab>
+  
+  <Tab title="Data Collection">
+    - Web scraping
+    - Information extraction
+    - Content aggregation
+    - Market research
+  </Tab>
+  
+  <Tab title="Testing">
+    - UI testing
+    - End-to-end testing
+    - Form submission testing
+    - Navigation testing
+  </Tab>
+  
+  <Tab title="Automation">
+    - Form filling
+    - Report generation
+    - Scheduled tasks
+    - Workflow automation
+  </Tab>
+</Tabs>
+
+## Limitations
+
+<Note>
+  **Important Considerations:**
+  
+  - Respect website terms of service and robots.txt
+  - Be mindful of rate limits and server load
+  - Some websites may block automated access
+  - Dynamic content may require vision mode
+  - Complex CAPTCHAs cannot be automatically solved
+</Note>
+
+## Troubleshooting
+
+<Steps>
+  <Step title="Verify API Key">
+    Ensure your Nebius API key is valid and has sufficient credits
+  </Step>
+  <Step title="Check Dependencies">
+    Verify all required packages are installed:
+    ```bash
+    uv sync
+    ```
+  </Step>
+  <Step title="Test Browser">
+    Ensure browser launches correctly in non-headless mode first
+  </Step>
+  <Step title="Review Task">
+    Simplify complex tasks into smaller, testable steps
+  </Step>
+</Steps>
+
+## Security Considerations
+
+<Warning>
+  **Security Best Practices:**
+  
+  - Never hardcode API keys in source code
+  - Use environment variables for sensitive data
+  - Avoid entering real credentials in automated forms
+  - Review and sanitize extracted data
+  - Monitor API usage and costs
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="browser-use Docs" icon="book">
+    Explore advanced browser-use features and capabilities
+  </Card>
+  <Card title="Nebius Models" icon="brain" href="https://dub.sh/nebius">
+    Try different models for various use cases
+  </Card>
+  <Card title="Vision Mode" icon="eye">
+    Experiment with visual page understanding
+  </Card>
+  <Card title="Production Deploy" icon="rocket">
+    Scale your automation with headless mode
+  </Card>
+</CardGroup>

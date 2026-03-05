@@ -1,0 +1,572 @@
+---
+title: "LangChain & LangGraph"
+description: "Build stateful AI agents and workflows with LangChain and LangGraph - graph-based agent orchestration"
+---
+
+## Overview
+
+LangChain is a comprehensive framework for building LLM-powered applications, while LangGraph extends it with stateful, graph-based agent orchestration. Together, they enable complex reasoning patterns like ReAct agents with tool use and conditional workflows.
+
+### When to Use LangChain/LangGraph
+
+- **Graph-Based Workflows**: Need conditional branching and complex control flow
+- **ReAct Agents**: Reasoning and acting agents with iterative tool use
+- **Stateful Applications**: Maintain conversation state across interactions
+- **RAG Applications**: Building retrieval-augmented generation systems
+- **Multi-Agent Systems**: Orchestrating multiple agents with complex interactions
+
+## Installation
+
+<CodeGroup>
+```bash LangChain Basics
+pip install langchain
+pip install langchain-community
+pip install langchain-openai  # Or your model provider
+```
+
+```bash LangGraph
+pip install langgraph
+pip install langchain-core
+```
+
+```bash Full Stack (for RAG)
+pip install langchain langgraph
+pip install qdrant-client
+pip install sentence-transformers
+pip install langchain-qdrant
+```
+</CodeGroup>
+
+## Core Concepts
+
+### State Management
+
+LangGraph uses typed state to manage data flow through the graph:
+
+```python
+from typing import TypedDict, Annotated
+from langgraph.graph.message import add_messages
+
+class AgentState(TypedDict):
+    """State maintains conversation history and step counter."""
+    messages: Annotated[list, add_messages]  # Automatically merges messages
+    steps: int  # Track iteration count
+```
+
+The `add_messages` reducer automatically handles message list updates, merging new messages with existing ones.
+
+### Nodes
+
+Nodes encapsulate agent logic and modify the state:
+
+```python
+def agent_node(state: AgentState) -> AgentState:
+    """Node that calls LLM and may use tools."""
+    messages = state["messages"]
+    steps = state["steps"] + 1
+    
+    # Call LLM
+    response = llm.invoke(messages)
+    
+    # Update state
+    return {
+        "messages": [response],
+        "steps": steps
+    }
+```
+
+### Edges & Conditional Routing
+
+Edges define the flow between nodes, with support for conditional logic:
+
+<Tabs>
+  <Tab title="Fixed Edges">
+    ```python
+    from langgraph.graph import StateGraph
+
+    workflow = StateGraph(AgentState)
+    
+    # Add nodes
+    workflow.add_node("agent", agent_node)
+    workflow.add_node("tools", tool_node)
+    
+    # Fixed edge: always go to tools after agent
+    workflow.add_edge("agent", "tools")
+    workflow.add_edge("tools", END)
+    ```
+  </Tab>
+  
+  <Tab title="Conditional Edges">
+    ```python
+    def should_continue(state: AgentState) -> str:
+        """Decide next node based on state."""
+        messages = state["messages"]
+        last_message = messages[-1]
+        
+        # If LLM called tools, route to tools node
+        if last_message.tool_calls:
+            return "tools"
+        # Otherwise, end
+        return "end"
+
+    workflow.add_conditional_edges(
+        "agent",
+        should_continue,
+        {
+            "tools": "tools",
+            "end": END
+        }
+    )
+    ```
+  </Tab>
+</Tabs>
+
+### Models
+
+LangChain supports multiple model providers:
+
+<CodeGroup>
+```python Nebius (via ChatOpenAI)
+from langchain_openai import ChatOpenAI
+from pydantic import SecretStr
+import os
+
+llm = ChatOpenAI(
+    model="NousResearch/Hermes-4-70B",
+    api_key=SecretStr(os.getenv("NEBIUS_API_KEY")),
+    base_url="https://api.tokenfactory.nebius.com/v1",
+    temperature=0.7,
+)
+```
+
+```python Nebius (via ChatNebius)
+from langchain_nebius import ChatNebius
+from pydantic import SecretStr
+import os
+
+llm = ChatNebius(
+    model="NousResearch/Hermes-4-70B",
+    api_key=SecretStr(os.getenv("NEBIUS_API_KEY")),
+)
+```
+
+```python OpenAI
+from langchain_openai import ChatOpenAI
+
+llm = ChatOpenAI(
+    model="gpt-4-turbo-preview",
+    temperature=0.7,
+)
+```
+</CodeGroup>
+
+*Source: [advance_ai_agents/smart_gtm_agent/app/agents.py:9-25](~/workspace/source/advance_ai_agents/smart_gtm_agent/app/agents.py)*
+
+## Common Patterns
+
+### Pattern 1: ReAct Agent with LangGraph
+
+ReAct (Reasoning and Acting) agents iteratively think, use tools, and act on observations:
+
+<Steps>
+  <Step title="Define State">
+    ```python
+    from typing import TypedDict, Annotated
+    from langgraph.graph.message import add_messages
+
+    class AgentState(TypedDict):
+        messages: Annotated[list, add_messages]
+        steps: int
+    ```
+  </Step>
+  
+  <Step title="Create Tools">
+    ```python
+    from langchain.tools import tool
+
+    @tool
+    def get_weather(location: str) -> str:
+        """Get current weather for a location."""
+        # API call here
+        return f"Weather in {location}: 72°F, Sunny"
+
+    tools = [get_weather]
+    llm_with_tools = llm.bind_tools(tools)
+    ```
+  </Step>
+  
+  <Step title="Build Graph Nodes">
+    ```python
+    from langgraph.prebuilt import ToolNode
+
+    def agent_node(state: AgentState):
+        """Reasoning node: LLM decides next action."""
+        messages = state["messages"]
+        response = llm_with_tools.invoke(messages)
+        return {
+            "messages": [response],
+            "steps": state["steps"] + 1
+        }
+
+    # ToolNode automatically handles tool execution
+    tool_node = ToolNode(tools)
+    ```
+  </Step>
+  
+  <Step title="Assemble Graph">
+    ```python
+    from langgraph.graph import StateGraph, END
+
+    def should_continue(state: AgentState):
+        last_message = state["messages"][-1]
+        if last_message.tool_calls:
+            return "tools"
+        return "end"
+
+    workflow = StateGraph(AgentState)
+    workflow.add_node("agent", agent_node)
+    workflow.add_node("tools", tool_node)
+    
+    workflow.set_entry_point("agent")
+    workflow.add_conditional_edges(
+        "agent",
+        should_continue,
+        {"tools": "tools", "end": END}
+    )
+    workflow.add_edge("tools", "agent")  # Loop back
+    
+    app = workflow.compile()
+    ```
+  </Step>
+  
+  <Step title="Run the Agent">
+    ```python
+    initial_state = {
+        "messages": [{"role": "user", "content": "What's the weather in NYC?"}],
+        "steps": 0
+    }
+    
+    result = app.invoke(initial_state)
+    print(result["messages"][-1].content)
+    ```
+  </Step>
+</Steps>
+
+*Based on: [starter_ai_agents/langchain_langgraph_starter/README.md](~/workspace/source/starter_ai_agents/langchain_langgraph_starter/README.md)*
+
+### Pattern 2: Prebuilt ReAct Agent
+
+For simpler cases, use the prebuilt ReAct agent:
+
+```python
+from langgraph.prebuilt import create_react_agent
+from langchain_nebius import ChatNebius
+from langchain.tools import tool
+import os
+
+llm = ChatNebius(
+    model="NousResearch/Hermes-4-70B",
+    api_key=os.getenv("NEBIUS_API_KEY")
+)
+
+@tool
+def company_research_tool(url: str) -> str:
+    """Research a company from their website URL."""
+    # Scraping logic here
+    return "Company data..."
+
+# Create agent in one line
+agent = create_react_agent(
+    model=llm,
+    tools=[company_research_tool],
+    prompt="You are a professional research assistant."
+)
+
+# Use the agent
+result = agent.invoke({
+    "messages": [{"role": "user", "content": "Research company.com"}]
+})
+```
+
+*Source: [advance_ai_agents/smart_gtm_agent/app/agents.py:343-364](~/workspace/source/advance_ai_agents/smart_gtm_agent/app/agents.py)*
+
+### Pattern 3: Multiple Specialized Agents
+
+Create different agents for different tasks:
+
+```python
+from langgraph.prebuilt import create_react_agent
+
+# Research agent with web scraping tools
+research_agent = create_react_agent(
+    model=llm,
+    tools=[web_scraper_tool],
+    prompt="""
+    You are a research assistant.
+    Gather comprehensive company insights.
+    Include: overview, funding, industry, competitors.
+    """
+)
+
+# GTM Strategy agent
+gtm_agent = create_react_agent(
+    model=llm,
+    tools=[market_data_tool],
+    prompt="""
+    You are a Go-To-Market strategist.
+    Create actionable GTM playbooks with:
+    - Target market analysis
+    - ICP definition
+    - Pricing strategy
+    - Distribution channels
+    """
+)
+
+# Channel Strategy agent
+channel_agent = create_react_agent(
+    model=llm,
+    tools=[competitor_analysis_tool],
+    prompt="""
+    You are a distribution channel expert.
+    Recommend optimal channels:
+    - Digital: SEO, paid ads, marketplaces
+    - Partnerships: distributors, affiliates
+    - Emerging: communities, co-marketing
+    """
+)
+
+# Use agents for different queries
+research = research_agent.invoke({"messages": [{"role": "user", "content": url}]})
+gtm = gtm_agent.invoke({"messages": [{"role": "user", "content": research}]})
+channels = channel_agent.invoke({"messages": [{"role": "user", "content": gtm}]})
+```
+
+*Based on: [advance_ai_agents/smart_gtm_agent/app/agents.py:343-406](~/workspace/source/advance_ai_agents/smart_gtm_agent/app/agents.py)*
+
+### Pattern 4: RAG with LangChain + Qdrant
+
+Build retrieval-augmented generation systems:
+
+```python
+from langchain_qdrant import QdrantVectorStore
+from langchain_community.embeddings import HuggingFaceEmbeddings
+from qdrant_client import QdrantClient
+import os
+
+# Initialize vector store
+qdrant_client = QdrantClient(
+    url=os.getenv("QDRANT_URL"),
+    api_key=os.getenv("QDRANT_API_KEY")
+)
+
+embeddings = HuggingFaceEmbeddings(
+    model_name="sentence-transformers/all-MiniLM-L6-v2"
+)
+
+vector_store = QdrantVectorStore(
+    client=qdrant_client,
+    collection_name="documents",
+    embedding=embeddings
+)
+
+# Create retrieval tool
+from langchain.tools import tool
+
+@tool
+def search_documents(query: str) -> str:
+    """Search the knowledge base for relevant information."""
+    docs = vector_store.similarity_search(query, k=3)
+    return "\n\n".join([doc.page_content for doc in docs])
+
+# Use with ReAct agent
+agent = create_react_agent(
+    model=llm,
+    tools=[search_documents],
+    prompt="Use the knowledge base to answer questions accurately."
+)
+```
+
+## Real Examples from Repository
+
+<CardGroup cols={2}>
+  <Card title="LangGraph Starter" icon="rocket" href="/examples/starter/langchain-langgraph">
+    ReAct agent implementation from scratch with LangGraph
+  </Card>
+  
+  <Card title="Agentic RAG" icon="book" href="/examples/rag/agentic-rag-web-search">
+    RAG system with CrewAI agents, Qdrant, and web search
+  </Card>
+  
+  <Card title="Job Search Agent" icon="briefcase" href="/examples/memory/job-search">
+    Memory-enabled job search with LangChain workflow
+  </Card>
+  
+  <Card title="Advanced Examples" icon="star" href="/categories/advanced-agents">
+    More advanced LangChain examples
+  </Card>
+</CardGroup>
+
+## Configuration
+
+### Environment Variables
+
+```bash
+# .env file
+NEBIUS_API_KEY=your_nebius_api_key
+OPENAI_API_KEY=your_openai_api_key  # If using OpenAI
+
+# For RAG applications
+QDRANT_URL=your_qdrant_url
+QDRANT_API_KEY=your_qdrant_api_key
+```
+
+### State Configuration
+
+<ParamField path="messages" type="Annotated[list, add_messages]">
+  Conversation history with automatic merging
+</ParamField>
+
+<ParamField path="steps" type="int">
+  Iteration counter for tracking agent steps
+</ParamField>
+
+<ParamField path="custom_fields" type="any">
+  Add any custom state fields your workflow needs
+</ParamField>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Use add_messages Reducer">
+    Always use the `add_messages` reducer for message lists:
+    
+    ```python
+    from typing import Annotated
+    from langgraph.graph.message import add_messages
+
+    class State(TypedDict):
+        messages: Annotated[list, add_messages]  # ✓ Correct
+        # messages: list  # ✗ Don't do this
+    ```
+    
+    This automatically handles message merging and updates.
+  </Accordion>
+  
+  <Accordion title="Clear Tool Descriptions">
+    LLMs read tool docstrings to understand when to use them:
+    
+    ```python
+    @tool
+    def search_database(query: str, limit: int = 10) -> list:
+        """
+        Search the product database.
+        
+        Args:
+            query: Search keywords
+            limit: Max results to return (default 10)
+        
+        Returns:
+            List of matching products
+        """
+        ...
+    ```
+  </Accordion>
+  
+  <Accordion title="Limit ReAct Iterations">
+    Prevent infinite loops with max iterations:
+    
+    ```python
+    def should_continue(state: AgentState):
+        if state["steps"] > 10:  # Max 10 iterations
+            return "end"
+        if state["messages"][-1].tool_calls:
+            return "tools"
+        return "end"
+    ```
+  </Accordion>
+  
+  <Accordion title="Use Prebuilt When Possible">
+    Start with `create_react_agent` for standard workflows:
+    
+    ```python
+    # Prebuilt is simpler
+    agent = create_react_agent(model=llm, tools=tools)
+    
+    # Only build custom graphs when you need:
+    # - Complex conditional routing
+    # - Custom state management
+    # - Multiple interconnected agents
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Infinite Tool Loops">
+    If agent keeps calling tools repeatedly:
+    
+    - Add step counter to state
+    - Check `should_continue` logic
+    - Add max iteration limit
+    - Verify tool outputs are useful
+    
+    ```python
+    def should_continue(state):
+        if state["steps"] > MAX_STEPS:
+            return "end"
+        ...
+    ```
+  </Accordion>
+  
+  <Accordion title="State Not Updating">
+    Ensure nodes return state updates:
+    
+    ```python
+    def node(state):
+        # ✓ Correct: return dict with updates
+        return {"messages": [new_message], "steps": state["steps"] + 1}
+        
+        # ✗ Wrong: modifying state directly
+        state["messages"].append(new_message)  # Don't do this
+    ```
+  </Accordion>
+  
+  <Accordion title="Tools Not Being Called">
+    - Verify tools are bound: `llm_with_tools = llm.bind_tools(tools)`
+    - Check tool docstrings are clear
+    - Use ToolNode for automatic execution
+    - Review conditional edge logic
+  </Accordion>
+  
+  <Accordion title="Import Errors">
+    LangChain has many optional dependencies:
+    
+    ```bash
+    # Install what you need
+    pip install langchain-openai  # For OpenAI/compatible APIs
+    pip install langchain-community  # For HuggingFace, etc.
+    pip install langchain-qdrant  # For Qdrant vector store
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Build ReAct Agents" icon="brain">
+    Start with the LangGraph starter example to understand reasoning and acting patterns
+  </Card>
+  
+  <Card title="Add RAG Capabilities" icon="database">
+    Integrate vector stores like Qdrant for knowledge retrieval
+  </Card>
+  
+  <Card title="Multi-Agent Orchestration" icon="users">
+    Create specialized agents for research, analysis, and synthesis
+  </Card>
+  
+  <Card title="Custom Workflows" icon="diagram-project">
+    Build complex graphs with conditional routing and custom state
+  </Card>
+</CardGroup>

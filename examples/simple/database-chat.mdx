@@ -1,0 +1,545 @@
+---
+title: Talk to Your DB
+description: Natural language database query tool that translates English questions into SQL using AI
+---
+
+## Overview
+
+Talk to Your DB is a powerful AI-powered database query tool that translates natural language questions into SQL queries using Nebius AI. This application makes database operations accessible to non-technical users by allowing them to interact with MySQL databases using plain English.
+
+<img src="https://raw.githubusercontent.com/Arindam200/awesome-ai-apps/main/simple_ai_agents/talk_to_db/assets/demo.png" alt="Talk to Your DB Demo" />
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Natural Language" icon="message">
+    Ask database questions in plain English
+  </Card>
+  <Card title="AI SQL Generation" icon="wand-magic-sparkles">
+    Automatically converts questions to SQL queries
+  </Card>
+  <Card title="Interactive Results" icon="table">
+    View query results in clean, sortable tables
+  </Card>
+  <Card title="Business Insights" icon="lightbulb">
+    Get AI-generated explanations of results
+  </Card>
+  <Card title="Query History" icon="clock-rotate-left">
+    Track all previous queries and results
+  </Card>
+  <Card title="SQL Preview" icon="eye">
+    Review generated SQL before execution
+  </Card>
+  <Card title="Easy Config" icon="gear">
+    Simple setup with API keys and connection strings
+  </Card>
+  <Card title="Secure" icon="lock">
+    SSL-enabled database connections
+  </Card>
+</CardGroup>
+
+## Prerequisites
+
+<CardGroup cols={2}>
+  <Card title="Python 3.10+" icon="python">
+    Python 3.10 or higher required
+  </Card>
+  <Card title="Nebius AI API Key" icon="key">
+    [Get your key](https://dub.sh/AIStudio)
+  </Card>
+  <Card title="MySQL Database" icon="database">
+    MySQL database with access credentials
+  </Card>
+  <Card title="GibsonAI Connection" icon="plug">
+    Optional: [Get DB connection](https://www.gibsonai.com)
+  </Card>
+</CardGroup>
+
+## Installation
+
+<Steps>
+  <Step title="Clone the Repository">
+    ```bash
+    git clone https://github.com/Arindam200/awesome-ai-apps.git
+    cd simple_ai_agents/talk_to_db
+    ```
+  </Step>
+  
+  <Step title="Install Dependencies">
+    ```bash
+    uv sync
+    ```
+  </Step>
+  
+  <Step title="Configure Environment">
+    Create a `.env` file:
+    ```env
+    NEBIUS_API_KEY=your_nebius_api_key
+    ```
+  </Step>
+</Steps>
+
+## Usage
+
+<Steps>
+  <Step title="Start the Application">
+    ```bash
+    uv run streamlit run app.py
+    ```
+    Open your browser at http://localhost:8501
+  </Step>
+  
+  <Step title="Configure Settings">
+    In the sidebar:
+    - Enter your **Nebius API Key**
+    - Enter your **Database Connection String**:
+      ```
+      mysql://username:password@host/database
+      ```
+  </Step>
+  
+  <Step title="Ask Questions">
+    Type questions in plain English:
+    - "What are the product categories we have?"
+    - "Show me all products with their prices"
+    - "How many orders do we have?"
+  </Step>
+  
+  <Step title="Review SQL">
+    Review the generated SQL query before execution
+  </Step>
+  
+  <Step title="Execute Query">
+    Click "Execute Query" to see results
+  </Step>
+  
+  <Step title="Get Explanation">
+    Click "Explain Results" for AI-generated insights
+  </Step>
+</Steps>
+
+## Implementation
+
+### Database Connection
+
+The application uses a modular architecture with separate layers:
+
+```python
+# database.py
+import pymysql
+from urllib.parse import urlparse
+
+def parse_connection_string(connection_string):
+    """Parse MySQL connection string"""
+    parsed = urlparse(connection_string)
+    return {
+        'host': parsed.hostname,
+        'user': parsed.username,
+        'password': parsed.password,
+        'database': parsed.path[1:],
+        'port': parsed.port or 3306,
+        'ssl': {'ssl': True}
+    }
+
+def execute_query(sql_query):
+    """Execute SQL query and return results"""
+    try:
+        connection = pymysql.connect(**db_config)
+        with connection.cursor() as cursor:
+            cursor.execute(sql_query)
+            results = cursor.fetchall()
+        return results, None
+    except Exception as e:
+        return None, str(e)
+```
+
+### AI SQL Translation
+
+The AI layer uses LangChain with Nebius AI:
+
+```python
+# ai_services.py
+from langchain_nebius import ChatNebius
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+import os
+
+# Database schema information
+DB_SCHEMA = """
+Database: Ecommerce (MySQL)
+Tables:
+- category (id, uuid, name, description, date_created, date_updated)
+- product (id, uuid, name, description, price, stock_quantity, category_id)
+- user (id, uuid, name, email, address)
+- order (id, uuid, user_id, total_amount, status, order_date)
+- order_item (id, order_id, product_id, quantity, unit_price)
+
+Relationships:
+- product.category_id -> category.id
+- order.user_id -> user.id
+- order_item.order_id -> order.id
+- order_item.product_id -> product.id
+"""
+
+def get_llm():
+    """Get the Nebius LLM instance"""
+    return ChatNebius(
+        model="zai-org/GLM-4.5-Air",
+        temperature=0.1,
+        top_p=0.95,
+        api_key=os.getenv("NEBIUS_API_KEY"),
+    )
+
+def translate_to_sql(natural_question):
+    """Translate natural language to SQL"""
+    llm = get_llm()
+    
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", """
+You are a MySQL SQL expert. Convert natural language questions to MySQL queries.
+
+Database Schema:
+{db_schema}
+
+Rules:
+1. Use appropriate JOINs when needed
+2. Use MySQL syntax with backticks for identifiers
+3. Include LIMIT 100 for large result sets
+4. Return ONLY the SQL query, no explanations
+
+Example:
+Question: "What are the product categories we have?"
+SELECT `id`, `name`, `description` FROM `category` ORDER BY `name`;
+        """),
+        ("human", "Question: {question}\n\nGenerate the SQL query:")
+    ])
+    
+    chain = prompt | llm | StrOutputParser()
+    
+    sql_query = chain.invoke({
+        "db_schema": DB_SCHEMA,
+        "question": natural_question,
+    })
+    
+    return sql_query.strip()
+```
+
+### Result Explanation
+
+Generate natural language explanations of query results:
+
+```python
+def explain_results(results, original_question):
+    """Generate plain English explanation of results"""
+    llm = get_llm()
+    
+    results_text = json.dumps(results, indent=2, default=str)
+    
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", """
+You are a helpful database assistant. Explain query results in plain English.
+
+Rules:
+1. Be conversational and clear
+2. Summarize key findings
+3. Provide statistics for many results
+4. Highlight interesting patterns
+5. Keep it concise but informative
+        """),
+        ("human", """
+Original Question: {question}
+
+Query Results:
+{results}
+
+Please explain these results in plain English:
+        """)
+    ])
+    
+    chain = prompt | llm | StrOutputParser()
+    
+    explanation = chain.invoke({
+        "question": original_question,
+        "results": results_text
+    })
+    
+    return explanation.strip()
+```
+
+## Project Structure
+
+```
+talk_to_db/
+├── app.py              # Streamlit web interface
+├── database.py         # Database connection and query execution
+├── ai_services.py      # AI-powered SQL generation and explanation
+├── requirements.txt    # Python dependencies
+├── assets/
+│   ├── demo.png        # Demo screenshot
+│   ├── langchain.png   # LangChain logo
+│   ├── gibson.svg      # GibsonAI logo
+│   └── nebius.png      # Nebius logo
+└── README.md           # Documentation
+```
+
+## Supported Operations
+
+### Query Types
+
+<CardGroup cols={2}>
+  <Card title="SELECT Queries" icon="magnifying-glass">
+    Data retrieval and analysis
+    ```sql
+    SELECT * FROM products WHERE price > 100
+    ```
+  </Card>
+  
+  <Card title="Complex JOINs" icon="link">
+    Multi-table queries
+    ```sql
+    SELECT p.name, c.name as category 
+    FROM product p 
+    JOIN category c ON p.category_id = c.id
+    ```
+  </Card>
+  
+  <Card title="Aggregations" icon="calculator">
+    COUNT, SUM, AVG operations
+    ```sql
+    SELECT COUNT(*) as total FROM orders
+    ```
+  </Card>
+  
+  <Card title="Filtering" icon="filter">
+    WHERE clauses and conditions
+    ```sql
+    SELECT * FROM orders WHERE status = 'completed'
+    ```
+  </Card>
+</CardGroup>
+
+## Example Questions
+
+<Tabs>
+  <Tab title="Products">
+    - "What are the product categories we have?"
+    - "Show me all products with their prices"
+    - "What are the top 5 most expensive products?"
+    - "Which products are out of stock?"
+    - "Find the most popular product categories"
+  </Tab>
+  
+  <Tab title="Orders">
+    - "How many orders do we have?"
+    - "What's the total revenue from completed orders?"
+    - "Show me recent orders with customer details"
+    - "What's the average order value?"
+    - "Find orders from the last week"
+  </Tab>
+  
+  <Tab title="Users">
+    - "Show me all users who made orders"
+    - "How many active customers do we have?"
+    - "List users with their order counts"
+    - "Find customers with no orders"
+    - "What's the customer distribution by region?"
+  </Tab>
+  
+  <Tab title="Analytics">
+    - "What's our best-selling product?"
+    - "Show me sales trends by category"
+    - "Which products have the highest profit margin?"
+    - "Find customers with the highest lifetime value"
+    - "Show me order fulfillment rates"
+  </Tab>
+</Tabs>
+
+## Database Connection
+
+The application supports MySQL databases. Connection string format:
+
+```
+mysql://username:password@host/database
+```
+
+### Example Connections
+
+<CodeGroup>
+```text Local MySQL
+mysql://root:password@localhost/ecommerce
+```
+
+```text Remote MySQL
+mysql://user:pass@mysql.example.com:3306/mydb
+```
+
+```text Cloud MySQL
+mysql://admin:secure_pass@db.cloud.com/production
+```
+</CodeGroup>
+
+<Note>
+  SSL connections are automatically enabled for enhanced security.
+</Note>
+
+## Architecture
+
+### Modular Design
+
+<Steps>
+  <Step title="UI Layer (app.py)">
+    Streamlit interface for user interactions
+    - Input handling
+    - Result display
+    - Configuration management
+  </Step>
+  
+  <Step title="Database Layer (database.py)">
+    Connection management and query execution
+    - Connection string parsing
+    - Query execution
+    - Error handling
+  </Step>
+  
+  <Step title="AI Layer (ai_services.py)">
+    Natural language processing and SQL generation
+    - SQL translation
+    - Result explanation
+    - LangChain integration
+  </Step>
+</Steps>
+
+### Workflow
+
+<Steps>
+  <Step title="User Input">
+    User enters question: "What are the top 5 most expensive products?"
+  </Step>
+  
+  <Step title="AI Translation">
+    AI generates SQL: `SELECT id, name, price FROM product ORDER BY price DESC LIMIT 5`
+  </Step>
+  
+  <Step title="Review">
+    User reviews the generated SQL query
+  </Step>
+  
+  <Step title="Execution">
+    Query is executed against the database
+  </Step>
+  
+  <Step title="Results Display">
+    Results shown in interactive table
+  </Step>
+  
+  <Step title="Explanation">
+    AI explains results: "These are your 5 most expensive products, ranging from $X to $Y..."
+  </Step>
+</Steps>
+
+## Security Features
+
+<CardGroup cols={2}>
+  <Card title="SSL Connections" icon="lock">
+    Automatic SSL for database connections
+  </Card>
+  <Card title="API Key Security" icon="key">
+    Keys stored securely via environment variables
+  </Card>
+  <Card title="Connection String Masking" icon="eye-slash">
+    Passwords hidden in UI inputs
+  </Card>
+  <Card title="Query Validation" icon="shield">
+    SQL injection protection via AI generation
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Connection Failed">
+    **Error:** Cannot connect to database
+    
+    **Solutions:**
+    1. Verify connection string format
+    2. Check database credentials
+    3. Ensure database is accessible from your network
+    4. Verify port is correct (default: 3306)
+  </Accordion>
+  
+  <Accordion title="Invalid SQL Generated">
+    **Issue:** Generated SQL doesn't work
+    
+    **Solutions:**
+    1. Rephrase your question more clearly
+    2. Check if table/column names are correct
+    3. Review the database schema
+    4. Try a simpler query first
+  </Accordion>
+  
+  <Accordion title="API Key Error">
+    **Error:** Nebius API key invalid
+    
+    **Solution:**
+    1. Verify API key is correctly entered
+    2. Check for extra spaces or characters
+    3. Ensure key has sufficient credits
+    4. Get a new key if needed
+  </Accordion>
+  
+  <Accordion title="Query Timeout">
+    **Issue:** Query takes too long
+    
+    **Solutions:**
+    1. Add LIMIT clause to large result sets
+    2. Optimize database indexes
+    3. Simplify complex JOINs
+    4. Check database performance
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Clear Questions" icon="comment">
+    Ask specific, well-formed questions for better SQL generation
+  </Card>
+  <Card title="Review SQL" icon="eye">
+    Always review generated SQL before execution
+  </Card>
+  <Card title="Start Simple" icon="seedling">
+    Begin with simple queries before complex ones
+  </Card>
+  <Card title="Use History" icon="clock-rotate-left">
+    Reference previous queries for consistency
+  </Card>
+</CardGroup>
+
+## Limitations
+
+<Warning>
+  **Important Considerations:**
+  
+  - Currently supports SELECT queries only (read-only operations)
+  - Works with MySQL databases
+  - AI-generated SQL may need review for complex queries
+  - Large result sets are automatically limited to 100 rows
+  - Requires stable internet connection for AI services
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="LangChain Nebius" icon="link" href="https://python.langchain.com/">
+    Explore LangChain integration
+  </Card>
+  <Card title="Nebius AI" icon="bolt" href="https://dub.sh/AIStudio">
+    Learn about Nebius AI models
+  </Card>
+  <Card title="GibsonAI" icon="database" href="https://www.gibsonai.com">
+    Get managed database connections
+  </Card>
+  <Card title="Advanced Features" icon="rocket">
+    Add support for other databases (PostgreSQL, etc.)
+  </Card>
+</CardGroup>

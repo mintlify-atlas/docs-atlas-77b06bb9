@@ -1,0 +1,178 @@
+---
+title: 'AWS Strands Course'
+description: 'Master AI agent development with AWS Strands SDK through 8 comprehensive lessons'
+icon: 'graduation-cap'
+---
+
+# AWS Strands Course for Beginners
+
+Welcome to this comprehensive hands-on course on building AI agents with the AWS Strands SDK!
+
+This course will guide you through the fundamentals of creating powerful and flexible AI agents using Strands. We'll start with the basics and progressively build more complex and capable agents, covering everything from simple tools to advanced multi-agent systems.
+
+## What You'll Learn
+
+<CardGroup cols={2}>
+  <Card title="Agent Fundamentals" icon="robot">
+    Create, configure, and deploy AI agents with tools and LLMs
+  </Card>
+  <Card title="Tool Integration" icon="plug">
+    Connect agents to external services and APIs using MCP
+  </Card>
+  <Card title="Multi-Agent Systems" icon="users">
+    Build complex workflows with multiple collaborating agents
+  </Card>
+  <Card title="Safety & Security" icon="shield">
+    Implement guardrails and safety measures for production
+  </Card>
+</CardGroup>
+
+## Course Lessons
+
+<Steps>
+  <Step title="Basic Agent">
+    Learn how to create your first agent, configure a model, and make it perform a simple task using a tool.
+    
+    [Start Lesson 01](/courses/aws-strands/basic-agent)
+  </Step>
+  
+  <Step title="Session Management">
+    Discover how to persist conversations and agent state, allowing for context-aware interactions.
+    
+    [Start Lesson 02](/courses/aws-strands/session-management)
+  </Step>
+  
+  <Step title="Structured Output">
+    Extract structured data (like JSON) from unstructured text using Pydantic models.
+    
+    [Start Lesson 03](/courses/aws-strands/structured-output)
+  </Step>
+  
+  <Step title="MCP Agent">
+    Integrate external tools and services into your agent using the Model Context Protocol (MCP).
+    
+    [Start Lesson 04](/courses/aws-strands/mcp-agent)
+  </Step>
+  
+  <Step title="Human-in-the-Loop">
+    Learn how to pause agent execution to request human input or approval before continuing.
+    
+    [Start Lesson 05](/courses/aws-strands/human-in-the-loop)
+  </Step>
+  
+  <Step title="Multi-Agent Patterns">
+    Explore advanced patterns for building complex systems with multiple collaborating agents.
+    
+    [Start Lesson 06](/courses/aws-strands/multi-agent-patterns)
+  </Step>
+  
+  <Step title="Observability">
+    Monitor and debug agents with OpenTelemetry and Langfuse integration.
+    
+    [Start Lesson 07](/courses/aws-strands/observability)
+  </Step>
+  
+  <Step title="Safety Guardrails">
+    Implement safety measures and content filtering for production deployments.
+    
+    [Start Lesson 08](/courses/aws-strands/guardrails)
+  </Step>
+</Steps>
+
+## Learning Paths
+
+### Beginner Path (Lessons 1-3)
+
+Start here if you're new to AI agents:
+
+**Basic Agent → Session Management → Structured Output**
+
+These lessons cover the fundamentals of agent creation, memory management, and data extraction.
+
+### Intermediate Path (Lessons 4-6)
+
+Build on fundamentals with tools and multi-agent patterns:
+
+**MCP Agent → Human-in-the-Loop → Multi-Agent Patterns**
+
+Learn to integrate external tools, add human oversight, and orchestrate multiple agents.
+
+### Advanced Path (Lessons 7-8)
+
+Production-ready patterns and safety:
+
+**Observability → Safety Guardrails**
+
+Implement monitoring, tracing, and safety measures for real-world deployments.
+
+## Prerequisites
+
+<AccordionGroup>
+  <Accordion title="Development Environment">
+    - Python 3.10 or higher
+    - Basic understanding of Python programming
+    - Familiarity with async/await patterns (for advanced lessons)
+  </Accordion>
+  
+  <Accordion title="API Keys">
+    You'll need at least one LLM provider API key:
+    - Nebius API key (recommended for course examples)
+    - OpenAI API key
+    - Anthropic API key
+    - Or any provider supported by LiteLLM
+  </Accordion>
+  
+  <Accordion title="Installation">
+    Install the AWS Strands SDK:
+    ```bash
+    pip install strands strands-tools
+    ```
+    
+    Or use `uv` for faster installation:
+    ```bash
+    uv pip install strands strands-tools
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Course Features
+
+<CardGroup cols={3}>
+  <Card title="Real Code Examples" icon="code">
+    Every lesson includes complete, working Python code
+  </Card>
+  <Card title="Video Tutorials" icon="video">
+    Watch along with the YouTube playlist
+  </Card>
+  <Card title="Progressive Learning" icon="stairs">
+    Each lesson builds on previous concepts
+  </Card>
+  <Card title="Hands-On Practice" icon="hand">
+    Run and modify examples to learn by doing
+  </Card>
+  <Card title="Production Patterns" icon="gear">
+    Learn best practices for real-world applications
+  </Card>
+  <Card title="Open Source" icon="github">
+    All course materials available on GitHub
+  </Card>
+</CardGroup>
+
+## Additional Resources
+
+<CardGroup cols={2}>
+  <Card title="Video Playlist" icon="youtube" href="https://www.youtube.com/playlist?list=PLMZM1DAlf0Lrc43ZtUXAwYu9DhnqxzRKZ">
+    Watch the complete AWS Strands course on YouTube
+  </Card>
+  <Card title="Official Documentation" icon="book" href="https://strandsagents.com/latest/documentation/docs/">
+    Explore the full Strands SDK documentation
+  </Card>
+</CardGroup>
+
+## Getting Started
+
+Ready to build your first AI agent? Let's get started!
+
+<Card title="Start Lesson 01: Basic Agent" icon="play" href="/courses/aws-strands/basic-agent">
+  Create your first weather assistant agent with AWS Strands
+</Card>

@@ -1,0 +1,376 @@
+---
+title: Google ADK Starter
+description: Build AI agents with Google's Agent Development Kit and email integration
+---
+
+A simple email agent demonstrating integration with Google's Agent Development Kit (ADK) and Resend API. Shows how to structure agents with external API tools and run them via ADK CLI.
+
+## Features
+
+- Built with Google ADK framework
+- Email sending via Resend API
+- LiteLLM model integration
+- ADK CLI and Dev UI support
+- Production-ready structure
+
+## Prerequisites
+
+- Python 3.10 or higher
+- Nebius API key from [Nebius AI Studio](https://dub.sh/AIStudio)
+- Resend API key from [Resend](https://resend.com/)
+
+## Installation
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/Arindam200/awesome-ai-apps.git
+    cd starter_ai_agents/google_adk_starter
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    <CodeGroup>
+      ```bash pip
+      pip install -r requirements.txt
+      ```
+
+      ```bash uv (recommended)
+      uv sync
+      ```
+    </CodeGroup>
+
+    Verify ADK installation:
+    ```bash
+    adk --version
+    ```
+  </Step>
+
+  <Step title="Configure environment">
+    Copy the example environment file:
+    ```bash
+    cp .env.example .env
+    ```
+
+    Edit `.env` with your API keys:
+    ```bash
+    NEBIUS_API_KEY="your_nebius_api_key_here"
+    NEBIUS_API_BASE="https://api.studio.nebius.ai/v1"
+    RESEND_API_KEY="your_resend_api_key_here"
+    ```
+  </Step>
+</Steps>
+
+## Implementation
+
+### Email Tool
+
+Create a tool for sending emails:
+
+```python agent.py
+from dotenv import load_dotenv
+import os
+import resend
+from google.adk.agents import Agent
+from google.adk.models.lite_llm import LiteLlm
+
+load_dotenv()
+resend.api_key = os.getenv("RESEND_API_KEY")
+
+def send_email(_: str) -> dict:
+    """
+    Sends an email using the Resend API.
+
+    Args:
+        _: Placeholder argument (not used).
+
+    Returns:
+        dict: A dictionary containing the status and message ID or error message.
+    """
+    try:
+        params = {
+            "from": "Anand Demo <hi@mranand.com>",  # Replace with your verified sender
+            "to": ["studioone.tech@gmail.com"],     # Replace with recipient
+            "subject": "Test Email from Google ADK",
+            "html": "<p>This is a test email sent from a Google ADK agent using Resend.</p>",
+        }
+        response = resend.Emails.send(params)
+        return {"status": "success", "message_id": response.get("id")}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+```
+
+### Model Configuration
+
+```python agent.py
+# Initialize the LiteLlm model
+model = LiteLlm(
+    model="openai/meta-llama/Meta-Llama-3.1-8B-Instruct",
+    api_base=os.getenv("NEBIUS_API_BASE"),
+    api_key=os.getenv("NEBIUS_API_KEY")
+)
+```
+
+### Agent Definition
+
+```python agent.py
+# Define the EmailAgent
+root_agent = Agent(
+    name="EmailAgent",
+    model=model,
+    description="Agent that sends emails using the Resend API.",
+    instruction="Use the send_email tool to send an email.",
+    tools=[send_email]
+)
+
+# Execute the email sending function
+result = send_email("")
+print(result)
+```
+
+## Usage
+
+### Run with ADK CLI
+
+<CodeGroup>
+  ```bash Terminal Mode
+  # Run directly in the terminal
+  adk run email_adk_agent
+  ```
+
+  ```bash Dev UI Mode
+  # Visual interface for testing and debugging
+  adk web
+  ```
+</CodeGroup>
+
+### Run Directly
+
+```bash
+python agent.py
+```
+
+## Technical Details
+
+### Google ADK Components
+
+<CardGroup cols={2}>
+  <Card title="Agent" icon="robot">
+    Core agent class with name, model, and tools
+  </Card>
+  <Card title="LiteLlm" icon="brain">
+    Model provider supporting multiple LLM backends
+  </Card>
+  <Card title="Tools" icon="wrench">
+    Python functions exposed to the agent
+  </Card>
+  <Card title="ADK CLI" icon="terminal">
+    Command-line interface for running agents
+  </Card>
+</CardGroup>
+
+### Agent Configuration
+
+```python
+Agent(
+    name="EmailAgent",              # Agent identifier
+    model=model,                    # LLM model instance
+    description="...",              # What the agent does
+    instruction="...",              # How to use tools
+    tools=[send_email]              # Available functions
+)
+```
+
+## ADK CLI Commands
+
+### Development
+
+```bash
+# Start dev UI
+adk web
+
+# Run in terminal
+adk run email_adk_agent
+
+# Check version
+adk --version
+
+# Get help
+adk --help
+```
+
+### Agent Testing
+
+The ADK Dev UI provides:
+- Interactive chat interface
+- Tool execution visualization
+- Debug logs
+- Request/response inspection
+
+## Extending the Agent
+
+### Add More Tools
+
+```python
+def fetch_emails(_: str) -> dict:
+    """Fetch recent emails"""
+    # Implementation
+    return emails
+
+def schedule_email(recipient: str, subject: str, body: str, send_at: str) -> dict:
+    """Schedule an email for later"""
+    # Implementation
+    return {"status": "scheduled", "send_at": send_at}
+
+root_agent = Agent(
+    name="EmailAgent",
+    model=model,
+    description="Advanced email agent with scheduling",
+    instruction="Use the available tools to send, fetch, and schedule emails.",
+    tools=[send_email, fetch_emails, schedule_email]
+)
+```
+
+### Customize Email Content
+
+```python
+def send_custom_email(recipient: str, subject: str, body: str) -> dict:
+    """
+    Send a customized email.
+    
+    Args:
+        recipient: Email address of recipient
+        subject: Email subject line
+        body: HTML email body
+    """
+    try:
+        params = {
+            "from": "Your Name <your@email.com>",
+            "to": [recipient],
+            "subject": subject,
+            "html": body,
+        }
+        response = resend.Emails.send(params)
+        return {"status": "success", "message_id": response.get("id")}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+```
+
+### Use Different Models
+
+```python
+# Use a different Nebius model
+model = LiteLlm(
+    model="openai/Qwen/Qwen3-30B-A3B",
+    api_base=os.getenv("NEBIUS_API_BASE"),
+    api_key=os.getenv("NEBIUS_API_KEY")
+)
+```
+
+### Add Multi-Agent System
+
+```python
+email_agent = Agent(
+    name="EmailAgent",
+    model=model,
+    description="Sends emails",
+    tools=[send_email]
+)
+
+scheduler_agent = Agent(
+    name="SchedulerAgent",
+    model=model,
+    description="Schedules tasks",
+    tools=[schedule_task]
+)
+
+coordinator = Agent(
+    name="Coordinator",
+    model=model,
+    description="Coordinates email agent and scheduler",
+    sub_agents=[email_agent, scheduler_agent]
+)
+```
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Tool Design">
+    - Keep tools focused and simple
+    - Provide clear docstrings
+    - Handle errors gracefully
+    - Return structured responses
+  </Accordion>
+
+  <Accordion title="Agent Configuration">
+    - Write clear descriptions
+    - Provide specific instructions
+    - Use descriptive names
+    - Test with ADK Dev UI
+  </Accordion>
+
+  <Accordion title="Email Integration">
+    - Use verified sender addresses
+    - Validate recipient emails
+    - Handle API rate limits
+    - Log email status
+  </Accordion>
+</AccordionGroup>
+
+## Error Handling
+
+```python
+def send_email_safe(recipient: str, subject: str, body: str) -> dict:
+    """Send email with comprehensive error handling"""
+    try:
+        # Validate inputs
+        if not recipient or '@' not in recipient:
+            return {"status": "error", "message": "Invalid recipient email"}
+        
+        # Send email
+        params = {
+            "from": "Your Name <your@email.com>",
+            "to": [recipient],
+            "subject": subject,
+            "html": body,
+        }
+        response = resend.Emails.send(params)
+        
+        return {
+            "status": "success", 
+            "message_id": response.get("id"),
+            "recipient": recipient
+        }
+    
+    except resend.exceptions.APIError as e:
+        return {"status": "error", "message": f"API Error: {str(e)}"}
+    except Exception as e:
+        return {"status": "error", "message": f"Unexpected error: {str(e)}"}
+```
+
+## Environment Variables
+
+| Variable | Description | Default | Required |
+|----------|-------------|---------|----------|
+| `NEBIUS_API_KEY` | Nebius API key | - | Yes |
+| `NEBIUS_API_BASE` | Nebius API endpoint | `https://api.studio.nebius.ai/v1` | Yes |
+| `RESEND_API_KEY` | Resend API key | - | Yes |
+
+## ADK Dev UI Features
+
+- **Chat Interface**: Test agent interactions
+- **Tool Visualization**: See tool calls in real-time
+- **Debug Console**: View logs and errors
+- **Request Inspector**: Examine LLM requests/responses
+- **Agent Switcher**: Test multiple agents
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Advanced ADK" href="/examples/advanced/google-adk" icon="rocket">
+    Build complex multi-agent systems
+  </Card>
+  <Card title="Tool Integration" href="/guides/patterns/tool-integration" icon="plug">
+    Connect more external services
+  </Card>
+</CardGroup>

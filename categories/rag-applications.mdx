@@ -1,0 +1,242 @@
+---
+title: RAG Applications
+description: Retrieval-Augmented Generation systems with vector databases and document processing
+icon: database
+---
+
+RAG (Retrieval-Augmented Generation) applications combine the power of large language models with external knowledge bases to provide accurate, contextual responses grounded in your own documents and data.
+
+## Why RAG?
+
+<CardGroup cols={2}>
+  <Card title="Factual Accuracy" icon="check-double">
+    Ground responses in actual documents instead of relying on model training
+  </Card>
+  
+  <Card title="Up-to-Date Information" icon="clock">
+    Query live data and recent documents without retraining models
+  </Card>
+  
+  <Card title="Source Attribution" icon="link">
+    Provide citations and references for all information
+  </Card>
+  
+  <Card title="Domain Specificity" icon="building">
+    Use your own proprietary data and documents
+  </Card>
+</CardGroup>
+
+## All RAG Application Projects
+
+<CardGroup cols={2}>
+  <Card title="Agentic RAG" icon="robot" href="/examples/rag/agentic-rag">
+    Intelligent RAG with Agno and GPT-4o combining web URL indexing, semantic search, and LanceDB vector storage.
+  </Card>
+  
+  
+  <Card title="Chat with Code" icon="code" href="/examples/rag/chat-with-code">
+    Natural language code exploration and documentation with semantic code search and analysis.
+  </Card>
+  
+  
+  
+  
+  
+  <Card title="PDF RAG Analyser" icon="file-contract" href="/examples/rag/pdf-analyzer">
+    Specialized PDF analysis with vector search for contracts, reports, and technical documents.
+  </Card>
+  
+  
+  <Card title="Resume Optimizer" icon="user" href="/examples/rag/resume-optimizer">
+    Job-specific resume enhancement using RAG to match job descriptions with candidate experience.
+  </Card>
+  
+</CardGroup>
+
+## RAG Architecture
+
+### Standard RAG Pipeline
+
+```python
+# 1. Document Loading
+documents = load_documents(["doc1.pdf", "doc2.txt"])
+
+# 2. Chunking
+chunks = split_documents(documents, chunk_size=500)
+
+# 3. Embedding
+embeddings = generate_embeddings(chunks)
+
+# 4. Vector Storage
+vector_db.store(embeddings)
+
+# 5. Query & Retrieval
+query_embedding = generate_embedding(user_query)
+relevant_chunks = vector_db.search(query_embedding, top_k=5)
+
+# 6. Generation
+response = llm.generate(
+    context=relevant_chunks,
+    query=user_query
+)
+```
+
+### Key Components
+
+<Accordion title="Document Processing">
+  **Supported Formats:**
+  - PDF documents
+  - Text files
+  - Web pages (HTML)
+  - Images (with OCR)
+  - Code repositories
+  
+  **Processing Steps:**
+  - Text extraction
+  - Chunking strategies
+  - Metadata preservation
+  - Quality filtering
+</Accordion>
+
+<Accordion title="Vector Databases">
+  **Popular Options:**
+  - **LanceDB** - Serverless vector database
+  - **Qdrant** - Vector similarity search engine
+  - **Pinecone** - Managed vector database
+  - **Weaviate** - Open-source vector database
+  
+  **Features:**
+  - Semantic similarity search
+  - Hybrid search (vector + keyword)
+  - Filtering and metadata queries
+  - Scalable storage
+</Accordion>
+
+<Accordion title="Embedding Models">
+  **Common Choices:**
+  - OpenAI `text-embedding-3-small`
+  - OpenAI `text-embedding-3-large`
+  - Sentence Transformers
+  - Custom fine-tuned models
+  
+  **Considerations:**
+  - Embedding dimension
+  - Domain specificity
+  - Performance vs. accuracy
+  - Cost per embedding
+</Accordion>
+
+## Use Case Categories
+
+### Document Q&A
+- **PDF RAG Analyser** - Contract and report analysis
+- **Chat with Code** - Codebase exploration
+- **LlamaIndex Starter** - General document Q&A
+
+### Specialized Processing
+- **Gemma OCR** - Image and scan processing
+- **Nvidia OCR** - High-performance OCR
+- **Contextual AI RAG** - Advanced retrieval
+
+### Application-Specific
+- **Resume Optimizer** - Job matching
+- **WFGY LLM Debugger** - Code debugging
+- **Agentic RAG with Web Search** - Real-time information
+
+## Advanced RAG Techniques
+
+### Agentic RAG
+
+Combines agents with RAG for intelligent retrieval:
+
+- **Query planning** - Break down complex queries
+- **Multi-source retrieval** - Search multiple knowledge bases
+- **Iterative refinement** - Refine search based on results
+- **Self-correction** - Verify and improve responses
+
+### Contextual Retrieval
+
+- **Contextual embeddings** - Include document context in chunks
+- **Hierarchical chunking** - Parent-child document relationships
+- **Metadata filtering** - Pre-filter before semantic search
+- **Re-ranking** - Score and sort results by relevance
+
+### Hybrid Search
+
+- **Vector search** - Semantic similarity
+- **Keyword search** - Exact matches
+- **Combined scoring** - Weighted fusion of both methods
+
+## Getting Started
+
+<Steps>
+  <Step title="Choose a RAG Project">
+    Select based on your document types and use case
+  </Step>
+  
+  <Step title="Prepare Your Documents">
+    Gather documents you want to query (PDFs, text files, etc.)
+  </Step>
+  
+  <Step title="Set Up Vector Database">
+    Install and configure your chosen vector database
+  </Step>
+  
+  <Step title="Index Documents">
+    Load and embed your documents into the vector database
+  </Step>
+  
+  <Step title="Query and Test">
+    Ask questions and verify responses are accurate
+  </Step>
+  
+  <Step title="Tune Performance">
+    Adjust chunk sizes, retrieval parameters, and prompts
+  </Step>
+</Steps>
+
+## Prerequisites
+
+RAG applications typically require:
+
+- **Python 3.10+** for frameworks
+- **LLM API keys** (OpenAI, Nebius, etc.)
+- **Vector database** setup
+- **Document processing libraries** (PyPDF, OCR tools)
+- **Sufficient storage** for vector embeddings
+
+## Performance Optimization
+
+<CardGroup cols={2}>
+  <Card title="Chunking Strategy" icon="scissors">
+    Optimize chunk size and overlap for your documents
+  </Card>
+  
+  <Card title="Embedding Selection" icon="cube">
+    Choose embeddings that match your domain
+  </Card>
+  
+  <Card title="Retrieval Tuning" icon="sliders">
+    Adjust top-k and similarity thresholds
+  </Card>
+  
+  <Card title="Prompt Engineering" icon="comment-dots">
+    Craft prompts that guide the model to use context
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Add Memory" icon="brain" href="/categories/memory-agents">
+    Combine RAG with memory for context-aware retrieval
+  </Card>
+  
+  <Card title="Integrate Tools" icon="plug" href="/categories/mcp-agents">
+    Use MCP to access external data sources
+  </Card>
+  
+  <Card title="Build Complex Systems" icon="robot" href="/categories/advanced-agents">
+    Create multi-agent RAG workflows
+  </Card>
+</CardGroup>

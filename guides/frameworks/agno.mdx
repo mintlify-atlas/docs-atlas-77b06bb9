@@ -1,0 +1,516 @@
+---
+title: "Agno Framework"
+description: "Build production-ready AI agents with the Agno framework - from simple agents to complex multi-agent workflows"
+---
+
+## Overview
+
+Agno is a powerful Python framework for building AI agents that can use tools, manage workflows, and handle complex multi-stage tasks. It's designed for both rapid prototyping and production deployments, with built-in support for memory, streaming, and agent orchestration.
+
+### When to Use Agno
+
+- **Simple Agents**: Build single-purpose agents with tool access quickly
+- **Multi-Agent Workflows**: Orchestrate multiple specialized agents in sequences
+- **Production Apps**: Deploy with Streamlit UI and built-in playground
+- **Memory-Enabled Agents**: Create agents that remember context across sessions
+- **Research & Analysis**: Build agents that search, analyze, and synthesize information
+
+## Installation
+
+<CodeGroup>
+```bash pip
+pip install agno
+```
+
+```bash uv (recommended)
+uv pip install agno
+```
+</CodeGroup>
+
+### Additional Dependencies
+
+```bash
+# For web search capabilities
+pip install agno[duckduckgo]
+
+# For financial data tools
+pip install agno[yfinance]
+
+# For web scraping
+pip install agno[scrapegraph]
+
+# For HackerNews tools
+pip install agno[hackernews]
+```
+
+## Core Concepts
+
+### Agent
+
+The `Agent` is the primary building block. It combines a language model, instructions, tools, and optional memory.
+
+<CodeGroup>
+```python Basic Agent
+from agno.agent import Agent
+from agno.models.nebius import Nebius
+from agno.tools.yfinance import YFinanceTools
+import os
+
+agent = Agent(
+    name="Finance Agent",
+    model=Nebius(
+        id="meta-llama/Llama-3.3-70B-Instruct",
+        api_key=os.getenv("NEBIUS_API_KEY")
+    ),
+    tools=[YFinanceTools(stock_price=True, analyst_recommendations=True)],
+    instructions=["Always use tables to display financial data"],
+    show_tool_calls=True,
+    markdown=True,
+)
+
+# Use the agent
+response = agent.run("What's the current price of AAPL?")
+print(response.content)
+```
+
+```python With Memory
+from agno.agent import Agent
+from agno.models.nebius import Nebius
+
+agent = Agent(
+    name="Assistant",
+    model=Nebius(
+        id="Qwen/Qwen3-30B-A3B",
+        api_key=os.getenv("NEBIUS_API_KEY")
+    ),
+    memory=True,  # Enable conversation memory
+    markdown=True,
+)
+
+# Agent will remember context across interactions
+agent.print_response("My name is Alice")
+agent.print_response("What's my name?")  # Will remember "Alice"
+```
+</CodeGroup>
+
+### Models
+
+Agno supports multiple model providers. Nebius is commonly used in the repository:
+
+```python
+from agno.models.nebius import Nebius
+
+# Common models from the repository
+model = Nebius(
+    id="deepseek-ai/DeepSeek-V3-0324",  # For complex reasoning
+    # id="meta-llama/Llama-3.3-70B-Instruct",  # For general tasks
+    # id="Qwen/Qwen3-235B-A22B",  # For research
+    api_key=os.getenv("NEBIUS_API_KEY")
+)
+```
+
+### Tools
+
+Tools give agents the ability to interact with external services and APIs.
+
+<Tabs>
+  <Tab title="Built-in Tools">
+    ```python
+    from agno.tools.duckduckgo import DuckDuckGoTools
+    from agno.tools.yfinance import YFinanceTools
+    from agno.tools.hackernews import HackerNewsTools
+    from agno.tools.scrapegraph import ScrapeGraphTools
+
+    # Web search
+    search_tools = DuckDuckGoTools()
+
+    # Financial data
+    finance_tools = YFinanceTools(
+        stock_price=True,
+        analyst_recommendations=True,
+        stock_fundamentals=True
+    )
+
+    # HackerNews
+    hn_tools = HackerNewsTools()
+
+    # Web scraping (requires API key)
+    scrape_tools = ScrapeGraphTools(
+        api_key=os.getenv("SGAI_API_KEY")
+    )
+    ```
+  </Tab>
+  
+  <Tab title="Custom Tools">
+    ```python
+    from agno.tools import tool
+
+    @tool
+    def calculate_discount(price: float, discount_percent: float) -> float:
+        """
+        Calculate the final price after applying a discount.
+        
+        Args:
+            price: Original price
+            discount_percent: Discount percentage (e.g., 20 for 20%)
+        
+        Returns:
+            Final price after discount
+        """
+        return price * (1 - discount_percent / 100)
+
+    agent = Agent(
+        name="Shopping Assistant",
+        model=model,
+        tools=[calculate_discount],
+    )
+    ```
+  </Tab>
+</Tabs>
+
+### Workflows
+
+Workflows orchestrate multiple agents to handle complex, multi-stage tasks.
+
+```python
+from agno.workflow import Workflow
+from agno.agent import Agent
+from agno.models.nebius import Nebius
+from typing import Iterator
+import os
+
+class DeepResearcherAgent(Workflow):
+    """
+    A multi-stage research workflow:
+    1. Searcher finds information
+    2. Analyst synthesizes findings
+    3. Writer produces final report
+    """
+
+    searcher: Agent = Agent(
+        tools=[ScrapeGraphTools(api_key=os.getenv("SGAI_API_KEY"))],
+        model=Nebius(
+            id="deepseek-ai/DeepSeek-V3-0324",
+            api_key=os.getenv("NEBIUS_API_KEY")
+        ),
+        description="Expert at finding high-quality information from the web",
+        instructions=[
+            "Search for recent and authoritative sources",
+            "Extract key facts, statistics, and expert opinions",
+            "Cover multiple perspectives",
+        ],
+    )
+
+    analyst: Agent = Agent(
+        model=Nebius(
+            id="deepseek-ai/DeepSeek-V3-0324",
+            api_key=os.getenv("NEBIUS_API_KEY")
+        ),
+        description="Critical thinker who synthesizes research findings",
+        instructions=[
+            "Identify key themes and trends",
+            "Highlight important findings and implications",
+            "Present analysis in structured format",
+        ],
+    )
+
+    writer: Agent = Agent(
+        model=Nebius(
+            id="deepseek-ai/DeepSeek-V3-0324",
+            api_key=os.getenv("NEBIUS_API_KEY")
+        ),
+        description="Professional technical writer",
+        instructions=[
+            "Write engaging introduction",
+            "Organize findings with clear headings",
+            "Conclude with actionable recommendations",
+        ],
+    )
+
+    def run(self, topic: str) -> Iterator[RunResponse]:
+        # Step 1: Research
+        research_content = self.searcher.run(topic)
+        
+        # Step 2: Analysis
+        analysis = self.analyst.run(research_content.content)
+        
+        # Step 3: Report Writing (with streaming)
+        report = self.writer.run(analysis.content, stream=True)
+        yield from report
+
+# Usage
+workflow = DeepResearcherAgent()
+for chunk in workflow.run("Latest developments in AI agents"):
+    print(chunk.content, end="")
+```
+
+*Source: [advance_ai_agents/deep_researcher_agent/agents.py:15-113](~/workspace/source/advance_ai_agents/deep_researcher_agent/agents.py)*
+
+## Common Patterns
+
+### Pattern 1: Simple Tool-Using Agent
+
+Most projects follow this pattern for straightforward tasks:
+
+```python
+from agno.agent import Agent
+from agno.models.nebius import Nebius
+from agno.tools.yfinance import YFinanceTools
+from agno.tools.duckduckgo import DuckDuckGoTools
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+agent = Agent(
+    name="Finance Agent",
+    model=Nebius(
+        id="meta-llama/Llama-3.3-70B-Instruct",
+        api_key=os.getenv("NEBIUS_API_KEY")
+    ),
+    tools=[
+        DuckDuckGoTools(),
+        YFinanceTools(
+            stock_price=True,
+            analyst_recommendations=True,
+            stock_fundamentals=True
+        )
+    ],
+    instructions=["Always use tables to display financial data"],
+    show_tool_calls=True,
+    markdown=True,
+)
+
+# Interactive CLI
+if __name__ == "__main__":
+    while True:
+        query = input("You: ")
+        if query.lower() == 'exit':
+            break
+        agent.print_response(query)
+```
+
+*Based on: [simple_ai_agents/finance_agent/main.py:1-28](~/workspace/source/simple_ai_agents/finance_agent/main.py)*
+
+### Pattern 2: Streamlit Playground UI
+
+Add a web interface with built-in playground:
+
+```python
+from agno.playground import Playground, serve_playground_app
+
+# ... agent definition ...
+
+# Create UI
+app = Playground(agents=[agent]).get_app()
+
+if __name__ == "__main__":
+    serve_playground_app("main:app", reload=True)
+```
+
+Run with: `python main.py` or `streamlit run app.py`
+
+### Pattern 3: Multi-Stage Workflow
+
+For complex tasks requiring multiple specialized agents:
+
+<Steps>
+  <Step title="Define Specialized Agents">
+    Create agents for each stage (research, analysis, writing, etc.)
+    ```python
+    searcher = Agent(tools=[...], instructions=[...])
+    analyst = Agent(instructions=[...])
+    writer = Agent(instructions=[...])
+    ```
+  </Step>
+  
+  <Step title="Create Workflow Class">
+    Inherit from `Workflow` and define agent attributes
+    ```python
+    class ResearchWorkflow(Workflow):
+        searcher: Agent = ...
+        analyst: Agent = ...
+        writer: Agent = ...
+    ```
+  </Step>
+  
+  <Step title="Implement run() Method">
+    Orchestrate agents by passing outputs between them
+    ```python
+    def run(self, topic: str):
+        research = self.searcher.run(topic)
+        analysis = self.analyst.run(research.content)
+        report = self.writer.run(analysis.content)
+        return report
+    ```
+  </Step>
+</Steps>
+
+### Pattern 4: Streaming Responses
+
+For real-time output in long-running tasks:
+
+```python
+# Enable streaming in workflow
+report = self.writer.run(analysis.content, stream=True)
+
+# Iterate over chunks
+for chunk in report:
+    if chunk.content:
+        print(chunk.content, end="", flush=True)
+```
+
+## Real Examples from Repository
+
+<CardGroup cols={2}>
+  <Card title="Tech News Analyst" icon="newspaper" href="/examples/starter/agno-hackernews">
+    HackerNews analysis agent with custom instructions and tool usage
+  </Card>
+  
+  <Card title="Finance Agent" icon="chart-line" href="/examples/simple/finance-agent">
+    Stock analysis with YFinance and DuckDuckGo search
+  </Card>
+  
+  <Card title="Deep Researcher" icon="magnifying-glass" href="/examples/advanced/deep-researcher">
+    Multi-agent workflow: Search → Analyze → Write report
+  </Card>
+  
+  <Card title="More Agno Examples" icon="star" href="/categories/overview">
+    Explore all Agno-based agent examples
+  </Card>
+</CardGroup>
+
+## Configuration
+
+### Environment Variables
+
+Create a `.env` file:
+
+```bash
+# Required
+NEBIUS_API_KEY=your_nebius_api_key
+
+# Optional (based on tools used)
+SGAI_API_KEY=your_scrapegraph_api_key
+```
+
+### Agent Parameters
+
+<ParamField path="name" type="string" default="Agent">
+  Human-readable name for the agent
+</ParamField>
+
+<ParamField path="model" type="Model" required>
+  Language model instance (e.g., `Nebius()`)
+</ParamField>
+
+<ParamField path="tools" type="list[Tool]" default="[]">
+  List of tools the agent can use
+</ParamField>
+
+<ParamField path="instructions" type="list[str]" default="[]">
+  System instructions/prompts for the agent
+</ParamField>
+
+<ParamField path="description" type="string">
+  Description of the agent's purpose (used in workflows)
+</ParamField>
+
+<ParamField path="show_tool_calls" type="bool" default="False">
+  Print tool calls to console for debugging
+</ParamField>
+
+<ParamField path="markdown" type="bool" default="False">
+  Format output as markdown
+</ParamField>
+
+<ParamField path="memory" type="bool" default="False">
+  Enable conversation memory
+</ParamField>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Write Clear Instructions">
+    Be specific about what you want the agent to do:
+    
+    ```python
+    instructions = [
+        "Always use tables to display financial data",
+        "For text data use bullet points",
+        "Include sources for all statistics",
+        "Be concise - maximum 2 paragraphs per section",
+    ]
+    ```
+  </Accordion>
+  
+  <Accordion title="Choose the Right Model">
+    - **DeepSeek-V3**: Complex reasoning, research, analysis
+    - **Llama-3.3-70B**: General-purpose tasks, balanced performance
+    - **Qwen3-235B**: Large-scale research and content generation
+    - **Qwen3-30B**: Faster responses for simpler tasks
+  </Accordion>
+  
+  <Accordion title="Handle Streaming Properly">
+    ```python
+    for chunk in agent.run(query, stream=True):
+        if chunk.content:
+            print(chunk.content, end="", flush=True)
+    ```
+    Always check for `chunk.content` before processing.
+  </Accordion>
+  
+  <Accordion title="Use Workflows for Multi-Step Tasks">
+    Instead of prompting one agent to do everything:
+    - Break into specialized agents (searcher, analyst, writer)
+    - Pass outputs between stages
+    - Each agent has focused instructions
+    - Results in better quality and debugging
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Agent not using tools">
+    - Ensure `show_tool_calls=True` to see what's happening
+    - Check tool docstrings are clear
+    - Make instructions explicit about when to use tools
+    - Verify API keys are set correctly
+  </Accordion>
+  
+  <Accordion title="Memory not working">
+    - Set `memory=True` on the agent
+    - Use same agent instance for multiple interactions
+    - Don't recreate the agent between calls
+  </Accordion>
+  
+  <Accordion title="Workflow agents not connecting">
+    - Verify outputs are passed correctly: `self.agent1.run(input).content`
+    - Check each agent's instructions are clear
+    - Use logging to debug each stage
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Explore Examples" icon="folder-open">
+    Browse 20+ Agno examples in the repository:
+    - `starter_ai_agents/agno_starter/`
+    - `simple_ai_agents/*/` (most use Agno)
+    - `advance_ai_agents/*/` (complex workflows)
+  </Card>
+  
+  <Card title="Add Custom Tools" icon="wrench">
+    Create your own tools with the `@tool` decorator for specialized functionality
+  </Card>
+  
+  <Card title="Build Workflows" icon="diagram-project">
+    Combine multiple agents for research, analysis, and content generation pipelines
+  </Card>
+  
+  <Card title="Deploy with UI" icon="window">
+    Use the built-in Playground for instant web interface
+  </Card>
+</CardGroup>

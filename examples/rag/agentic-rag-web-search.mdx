@@ -1,0 +1,435 @@
+---
+title: Agentic RAG with Web Search
+description: Advanced RAG system combining PDF knowledge base with real-time web search using CrewAI, Qdrant, and Exa
+---
+
+## Overview
+
+Agentic RAG with Web Search enhances local document querying with real-time web search capabilities. This multi-agent system uses CrewAI to orchestrate specialized agents that search both a user-uploaded PDF and the web, then synthesize comprehensive answers.
+
+## Key Features
+
+- **PDF Knowledge Base**: Upload PDFs to create a searchable knowledge base
+- **Hybrid Search**: Combines semantic search on local documents with real-time web search
+- **Multi-Agent System**: Specialized agents for database search, web search, and answer generation
+- **Vector Storage**: Powered by Qdrant for efficient similarity search
+- **Conversational Interface**: Streamlit chat interface
+- **AI Observability**: Integrated with AgentOps for tracing
+
+## Architecture
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant DBAgent as DB Search Agent
+    participant WebAgent as Web Search Agent
+    participant AnswerAgent as Answer Agent
+    participant Qdrant as Qdrant VectorDB
+    participant Exa as Exa Search
+    
+    User->>DBAgent: Query
+    DBAgent->>Qdrant: Search PDF context
+    Qdrant-->>DBAgent: Relevant chunks
+    DBAgent->>WebAgent: Context + Query
+    WebAgent->>Exa: Web search
+    Exa-->>WebAgent: Web results
+    WebAgent->>AnswerAgent: Combined info
+    AnswerAgent-->>User: Final answer
+```
+
+## Vector Database Setup
+
+### Qdrant Configuration
+
+```python
+from qdrant_client import QdrantClient
+from qdrant_client.models import PointStruct, Distance, VectorParams
+import os
+
+# Initialize Qdrant client
+qdrant = QdrantClient(
+    url=os.getenv("QDRANT_URL"),
+    api_key=os.getenv("QDRANT_API_KEY")
+)
+
+collection_name = "rag_with_web_search"
+
+# Create collection with vector configuration
+qdrant.create_collection(
+    collection_name=collection_name,
+    vectors_config=VectorParams(
+        size=3072,              # OpenAI text-embedding-3-large dimensions
+        distance=Distance.COSINE  # Cosine similarity metric
+    )
+)
+```
+
+<Info>
+**Qdrant** provides:
+- Cloud-hosted vector database
+- High-performance similarity search
+- Support for filtering and metadata
+- Horizontal scalability
+</Info>
+
+## Implementation
+
+### PDF Processing and Embedding
+
+```python
+import pdfplumber
+from openai import OpenAI
+import uuid
+
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+def extract_text_from_pdf(pdf_path):
+    """Extract text from PDF using pdfplumber."""
+    text = []
+    with pdfplumber.open(pdf_path) as pdf:
+        for page in pdf.pages:
+            page_text = page.extract_text()
+            if page_text:
+                text.append(page_text.strip())
+    return text
+
+def get_openai_embedding(text):
+    """Generate OpenAI embeddings."""
+    response = client.embeddings.create(
+        input=text,
+        model="text-embedding-3-large"  # 3072 dimensions
+    )
+    return response.data[0].embedding
+
+def load_pdf_to_qdrant(pdf_path):
+    """Load PDF into Qdrant vector database."""
+    # Extract text chunks
+    text_chunks = extract_text_from_pdf(pdf_path)
+    
+    # Create collection if it doesn't exist
+    if qdrant.collection_exists(collection_name):
+        qdrant.delete_collection(collection_name)
+    
+    qdrant.create_collection(
+        collection_name=collection_name,
+        vectors_config=VectorParams(size=3072, distance=Distance.COSINE)
+    )
+    
+    # Generate embeddings and store
+    points = []
+    for chunk in text_chunks:
+        embedding = get_openai_embedding(chunk)
+        points.append(PointStruct(
+            id=str(uuid.uuid4()),
+            vector=embedding,
+            payload={"text": chunk}  # Store original text as metadata
+        ))
+    
+    qdrant.upsert(collection_name=collection_name, points=points)
+```
+
+### CrewAI Agents
+
+```python
+from crewai import Agent, Task, Crew, Process
+from crewai_tools import EXASearchTool, QdrantVectorSearchTool
+
+# Initialize tools
+search_tool = EXASearchTool()
+qdrant_tool = QdrantVectorSearchTool(
+    qdrant_url=os.getenv("QDRANT_URL"),
+    qdrant_api_key=os.getenv("QDRANT_API_KEY"),
+    collection_name=collection_name,
+    limit=3,              # Return top 3 results
+    score_threshold=0.35  # Minimum similarity score
+)
+
+# Database search agent
+db_search_agent = Agent(
+    role="Senior Semantic Search Agent",
+    goal="Find and analyze documents based on semantic search",
+    backstory="""You are an expert research assistant who can find relevant 
+    information using semantic search in a Qdrant database.""",
+    tools=[qdrant_tool],
+    verbose=True
+)
+
+# Web search agent
+search_agent = Agent(
+    role="Senior Search Agent",
+    goal="Search for relevant information using web search",
+    backstory="""You are an expert search assistant who can find relevant
+    information using the EXA search tool.""",
+    tools=[search_tool],
+    verbose=True
+)
+
+# Answer synthesis agent
+answer_agent = Agent(
+    role="Senior Answer Assistant",
+    goal="Generate answers based on context provided",
+    backstory="""You are an expert answer assistant who can generate 
+    comprehensive answers based on multiple sources.""",
+    verbose=True
+)
+```
+
+### CrewAI Tasks
+
+```python
+from crewai import Task
+
+# Database search task
+db_search_task = Task(
+    description="""Search for relevant documents about the {query}.
+    Your final answer should include:
+    - The relevant information found
+    - The similarity scores of the results
+    - The metadata of the relevant documents""",
+    expected_output="A list of relevant documents with similarity scores and metadata.",
+    agent=db_search_agent,
+    tools=[qdrant_tool]
+)
+
+# Web search task
+search_task = Task(
+    description="""Search for relevant information about the {query} using web search.""",
+    expected_output="Search results with relevant context and ranking.",
+    agent=search_agent,
+    tools=[search_tool]
+)
+
+# Answer generation task
+answer_task = Task(
+    description="""Given the context from database and web search,
+    generate a comprehensive answer to: {query}
+    
+    Format your response with:
+    - Summary of findings
+    - Key results from both sources
+    - Actionable insights
+    - References with links
+    """,
+    expected_output="A comprehensive, well-formatted markdown answer.",
+    agent=answer_agent
+)
+```
+
+### CrewAI Orchestration
+
+```python
+from crewai import Crew, Process
+
+# Create crew with sequential process
+crew = Crew(
+    agents=[db_search_agent, search_agent, answer_agent],
+    tasks=[db_search_task, search_task, answer_task],
+    process=Process.sequential,  # Run tasks in order
+    verbose=True
+)
+
+# Run the crew
+result = crew.kickoff(inputs={"query": "What is quantum computing?"})
+print(result)
+```
+
+## AgentOps Integration
+
+```python
+import agentops
+import os
+
+AGENTOPS_API_KEY = os.getenv("AGENTOPS_API_KEY")
+agentops.init(
+    api_key=AGENTOPS_API_KEY,
+    default_tags=['crewai', 'rag']
+)
+```
+
+<Info>
+**AgentOps** provides:
+- Agent execution tracing
+- Performance monitoring
+- Tool usage analytics
+- Error tracking
+</Info>
+
+## Streamlit Application
+
+```python
+import streamlit as st
+import tempfile
+import os
+
+st.title("🤖 Agentic RAG with Web Search")
+
+# Sidebar: PDF upload and API keys
+with st.sidebar:
+    st.header("Configuration")
+    
+    qdrant_api_key = st.text_input("Qdrant API Key", type="password")
+    exa_api_key = st.text_input("Exa API Key", type="password")
+    
+    st.divider()
+    
+    st.header("Upload PDF")
+    uploaded_file = st.file_uploader("Choose a PDF", type=["pdf"])
+    
+    if uploaded_file:
+        # Save to temp file
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
+            tmp_file.write(uploaded_file.getbuffer())
+            temp_path = tmp_file.name
+        
+        with st.spinner("Loading PDF into Qdrant..."):
+            try:
+                load_pdf_to_qdrant(temp_path)
+                st.success("✅ PDF loaded successfully!")
+                st.session_state.pdf_loaded = True
+            except Exception as e:
+                st.error(f"Error: {str(e)}")
+        
+        # Clean up temp file
+        os.unlink(temp_path)
+
+# Chat interface
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+for message in st.session_state.messages:
+    with st.chat_message(message["role"]):
+        st.markdown(message["content"])
+
+if prompt := st.chat_input("Ask a question about your document..."):
+    if not st.session_state.get('pdf_loaded', False):
+        st.warning("Please upload a PDF first.")
+    else:
+        # Add user message
+        st.session_state.messages.append({"role": "user", "content": prompt})
+        with st.chat_message("user"):
+            st.markdown(prompt)
+        
+        # Run crew
+        with st.chat_message("assistant"):
+            with st.spinner("Thinking..."):
+                result = crew.kickoff(inputs={"query": prompt})
+                st.markdown(result)
+                st.session_state.messages.append({"role": "assistant", "content": result})
+```
+
+## Workflow
+
+<Steps>
+  <Step title="Upload PDF">
+    Upload your PDF document in the sidebar
+  </Step>
+  <Step title="Processing">
+    PDF is extracted, embedded, and stored in Qdrant
+  </Step>
+  <Step title="Ask Question">
+    Type your question in the chat input
+  </Step>
+  <Step title="Multi-Agent Search">
+    - DB Agent searches Qdrant for relevant PDF chunks
+    - Web Agent searches the internet for current information
+    - Answer Agent synthesizes both sources
+  </Step>
+  <Step title="Get Answer">
+    Receive comprehensive answer combining both sources
+  </Step>
+</Steps>
+
+## Installation
+
+```bash
+git clone https://github.com/Arindam200/awesome-ai-apps.git
+cd rag_apps/agentic_rag_with_web_search
+uv sync
+```
+
+## Environment Setup
+
+Create a `.env` file:
+
+```bash
+OPENAI_API_KEY=your_openai_api_key
+QDRANT_API_KEY=your_qdrant_api_key
+QDRANT_URL=your_qdrant_cluster_url
+EXA_API_KEY=your_exa_api_key
+AGENTOPS_API_KEY=your_agentops_api_key
+```
+
+## Running the Application
+
+```bash
+streamlit run main.py
+```
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Research Papers" icon="file-pdf">
+    Upload research papers and get answers augmented with latest web findings
+  </Card>
+  <Card title="Technical Documentation" icon="book">
+    Query documentation with additional context from web resources
+  </Card>
+  <Card title="Legal Documents" icon="scale-balanced">
+    Analyze legal documents with current case law and precedents
+  </Card>
+  <Card title="Financial Reports" icon="chart-line">
+    Review reports with real-time market data and analysis
+  </Card>
+</CardGroup>
+
+## Best Practices
+
+<Steps>
+  <Step title="Choose Quality PDFs">
+    Use well-formatted PDFs with clear text (not scanned images)
+  </Step>
+  <Step title="Specific Queries">
+    Ask specific questions for better retrieval from both sources
+  </Step>
+  <Step title="Monitor Performance">
+    Use AgentOps to track agent performance and optimize
+  </Step>
+  <Step title="Adjust Thresholds">
+    Tune `score_threshold` and `limit` for better retrieval quality
+  </Step>
+</Steps>
+
+## Configuration Options
+
+### Qdrant Vector Search
+
+<ParamField path="limit" type="int" default="3">
+  Number of top results to return from vector search
+</ParamField>
+
+<ParamField path="score_threshold" type="float" default="0.35">
+  Minimum similarity score (0-1) for including results
+</ParamField>
+
+### OpenAI Embeddings
+
+<ParamField path="model" type="string" default="text-embedding-3-large">
+  OpenAI embedding model - 3072 dimensions
+</ParamField>
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="CrewAI Documentation" icon="users" href="https://docs.crewai.com">
+    CrewAI multi-agent framework
+  </Card>
+  <Card title="Qdrant" icon="database" href="https://qdrant.tech">
+    Qdrant vector database
+  </Card>
+  <Card title="Exa Search" icon="magnifying-glass" href="https://exa.ai">
+    Exa AI-powered search engine
+  </Card>
+  <Card title="AgentOps" icon="chart-line" href="https://agentops.ai">
+    Agent monitoring and observability
+  </Card>
+</CardGroup>

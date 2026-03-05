@@ -1,97 +1,253 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Awesome AI Apps"
+description: "A comprehensive collection of 70+ practical examples, tutorials, and recipes for building powerful LLM-powered applications"
 ---
 
-## Setting up
+<div className="hero-section" style={{
+  background: "linear-gradient(135deg, #f42c44 0%, #7c7c7c 100%)",
+  borderRadius: "12px",
+  padding: "48px 32px",
+  marginBottom: "32px",
+  color: "#ffffff"
+}}>
+  <h1 style={{ fontSize: "48px", fontWeight: "700", marginBottom: "16px", color: "#ffffff" }}>
+    Awesome AI Apps
+  </h1>
+  <p style={{ fontSize: "20px", marginBottom: "24px", opacity: "0.95" }}>
+    70+ practical examples, tutorials, and recipes for building powerful LLM-powered applications
+  </p>
+  <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
+    <a href="/quickstart" style={{
+      backgroundColor: "#111111",
+      color: "#ffffff",
+      padding: "12px 24px",
+      borderRadius: "6px",
+      textDecoration: "none",
+      fontWeight: "600"
+    }}>
+      Get Started
+    </a>
+    <a href="https://github.com/Arindam200/awesome-ai-apps" style={{
+      backgroundColor: "#ffffff",
+      color: "#111111",
+      padding: "12px 24px",
+      borderRadius: "6px",
+      textDecoration: "none",
+      fontWeight: "600"
+    }}>
+      View on GitHub
+    </a>
+  </div>
+</div>
 
-Get your documentation site up and running in minutes.
+## What You'll Find Here
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
+This repository contains a comprehensive collection of practical AI application examples organized by complexity and use case. Whether you're just starting with AI agents or building production-ready systems, you'll find relevant examples and patterns.
+
+<CardGroup cols={3}>
+  <Card title="70+ Projects" icon="code">
+    Practical examples across 6 categories
+  </Card>
+  <Card title="10+ Frameworks" icon="layer-group">
+    Agno, OpenAI SDK, LangChain, CrewAI, and more
+  </Card>
+  <Card title="Production Ready" icon="rocket">
+    Observability, guardrails, and best practices
+  </Card>
+</CardGroup>
+
+## Project Categories
+
+Explore projects organized by complexity and use case:
+
+<CardGroup cols={2}>
+  <Card 
+    title="Starter Agents" 
+    icon="play" 
+    href="/categories/starter-agents"
+  >
+    Quick-start boilerplate for 13 different AI frameworks
+  </Card>
+  <Card 
+    title="Simple Agents" 
+    icon="wand-magic-sparkles" 
+    href="/categories/simple-agents"
+  >
+    14 practical single-purpose agents for everyday tasks
+  </Card>
+  <Card 
+    title="MCP Agents" 
+    icon="plug" 
+    href="/categories/mcp-agents"
+  >
+    12 examples using Model Context Protocol
+  </Card>
+  <Card 
+    title="Memory Agents" 
+    icon="brain" 
+    href="/categories/memory-agents"
+  >
+    12 agents with persistent memory capabilities
+  </Card>
+  <Card 
+    title="RAG Applications" 
+    icon="book" 
+    href="/categories/rag-applications"
+  >
+    11 retrieval-augmented generation examples
+  </Card>
+  <Card 
+    title="Advanced Agents" 
+    icon="rocket" 
+    href="/categories/advanced-agents"
+  >
+    14 complex multi-agent workflows
+  </Card>
+</CardGroup>
+
+## Featured Course
+
+<Card 
+  title="AWS Strands Course for Beginners" 
+  icon="graduation-cap" 
+  href="/courses/aws-strands-overview"
 >
-  Follow our three step quickstart guide.
+  Complete 8-lesson course covering agent fundamentals to production patterns with AWS Strands SDK
 </Card>
 
-## Make it yours
+## Key Features
 
-Design a docs site that looks great and empowers your users.
+<CardGroup cols={2}>
+  <Card title="Multi-Agent Systems" icon="users">
+    Learn patterns like orchestrator agents, swarm intelligence, and graph workflows
+  </Card>
+  <Card title="Memory Systems" icon="database">
+    Build agents with persistent context using GibsonAI Memori
+  </Card>
+  <Card title="RAG Workflows" icon="magnifying-glass">
+    Implement retrieval-augmented generation with vector databases
+  </Card>
+  <Card title="Production Patterns" icon="shield-check">
+    Observability, safety guardrails, and monitoring
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+## Quick Start
 
-## Create beautiful pages
+Get up and running with your first AI agent in minutes:
 
-Everything you need to create world-class documentation.
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/Arindam200/awesome-ai-apps.git
+    cd awesome-ai-apps
+    ```
+  </Step>
+  <Step title="Choose a project">
+    Navigate to any project directory based on your interest:
+    ```bash
+    cd starter_ai_agents/agno_starter
+    ```
+  </Step>
+  <Step title="Install dependencies">
+    <CodeGroup>
+    ```bash pip
+    pip install -r requirements.txt
+    ```
+    ```bash uv
+    uv sync
+    ```
+    </CodeGroup>
+  </Step>
+  <Step title="Set up API keys">
+    Copy the example environment file and add your keys:
+    ```bash
+    cp .env.example .env
+    # Edit .env with your API keys
+    ```
+  </Step>
+  <Step title="Run the project">
+    ```bash
+    python main.py
+    ```
+  </Step>
+</Steps>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Popular Examples
 
-## Need inspiration?
+<CardGroup cols={2}>
+  <Card 
+    title="Finance Agent" 
+    icon="chart-line" 
+    href="/examples/simple/finance-agent"
+  >
+    Real-time stock and market data tracking
+  </Card>
+  <Card 
+    title="GitHub MCP Agent" 
+    icon="github" 
+    href="/examples/mcp/github-agent"
+  >
+    Repository insights via Model Context Protocol
+  </Card>
+  <Card 
+    title="Deep Researcher" 
+    icon="microscope" 
+    href="/examples/advanced/deep-researcher"
+  >
+    Multi-stage research agent with web scraping
+  </Card>
+  <Card 
+    title="Newsletter Generator" 
+    icon="newspaper" 
+    href="/examples/simple/newsletter-generator"
+  >
+    AI-powered newsletter builder
+  </Card>
+</CardGroup>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+## Supported Frameworks
+
+<CardGroup cols={3}>
+  <Card title="Agno" icon="star">
+    Most widely used framework in examples
+  </Card>
+  <Card title="OpenAI SDK" icon="openai">
+    Official OpenAI Agents SDK
+  </Card>
+  <Card title="LangChain" icon="link">
+    Graph-based workflows with LangGraph
+  </Card>
+  <Card title="CrewAI" icon="users">
+    Multi-agent collaboration framework
+  </Card>
+  <Card title="AWS Strands" icon="aws">
+    Complete course with 8 lessons
+  </Card>
+  <Card title="PydanticAI" icon="python">
+    Type-safe agent framework
+  </Card>
+</CardGroup>
+
+## Community & Support
+
+<CardGroup cols={2}>
+  <Card 
+    title="GitHub Repository" 
+    icon="github" 
+    href="https://github.com/Arindam200/awesome-ai-apps"
+  >
+    Star the repo and contribute to the collection
+  </Card>
+  <Card 
+    title="Contributing Guide" 
+    icon="code-pull-request" 
+    href="https://github.com/Arindam200/awesome-ai-apps/blob/main/CONTRIBUTING.md"
+  >
+    Learn how to add your own projects
+  </Card>
+</CardGroup>
+
+<Note>
+  This project follows the [MIT License](https://github.com/Arindam200/awesome-ai-apps/blob/main/LICENSE) - feel free to use and modify the examples for your projects.
+</Note>

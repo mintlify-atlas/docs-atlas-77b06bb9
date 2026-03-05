@@ -1,0 +1,415 @@
+---
+title: Newsletter Generator
+description: AI-powered newsletter generator that researches, analyzes, and creates professional newsletters on any topic
+---
+
+## Overview
+
+The Newsletter Generator is a powerful AI-powered application that researches, analyzes, and creates professional newsletters on any topic using Nebius AI, Agno, and Firecrawl. It leverages advanced AI models to deliver well-structured, up-to-date newsletters with the latest information from the web.
+
+<img src="https://raw.githubusercontent.com/Arindam200/awesome-ai-apps/main/simple_ai_agents/newsletter_agent/demo.gif" alt="Newsletter Generator Demo" />
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Real-time Research" icon="globe">
+    Web research using Firecrawl for latest articles and sources
+  </Card>
+  <Card title="AI Content Generation" icon="sparkles">
+    Powered by Nebius AI (Llama-3.1-70B-Instruct)
+  </Card>
+  <Card title="Professional Formatting" icon="file-lines">
+    Newsletter structure in markdown with proper formatting
+  </Card>
+  <Card title="Customizable Search" icon="sliders">
+    Configure number of articles and time range
+  </Card>
+  <Card title="Download Support" icon="download">
+    Export newsletters in markdown format
+  </Card>
+  <Card title="Example Topics" icon="lightbulb">
+    Quick-start with pre-built topic examples
+  </Card>
+</CardGroup>
+
+## How It Works
+
+<Steps>
+  <Step title="Topic Research">
+    The agent uses Firecrawl to search for recent, authoritative articles and sources on your chosen topic.
+  </Step>
+  
+  <Step title="Content Analysis">
+    Extracts key insights, trends, and expert opinions from the gathered articles.
+  </Step>
+  
+  <Step title="Newsletter Generation">
+    Synthesizes information into a well-structured newsletter using Nebius AI, following a professional template.
+  </Step>
+  
+  <Step title="Download & Share">
+    Download the generated newsletter in markdown format for easy sharing or publishing.
+  </Step>
+</Steps>
+
+## Prerequisites
+
+<CardGroup cols={2}>
+  <Card title="Python 3.10+" icon="python">
+    Python 3.10 or higher required
+  </Card>
+  <Card title="Nebius AI API" icon="key">
+    [Get your API key](https://tokenfactory.nebius.com/)
+  </Card>
+  <Card title="Firecrawl API" icon="fire">
+    [Get your API key](https://www.firecrawl.dev/app/api-keys)
+  </Card>
+</CardGroup>
+
+## Installation
+
+<Steps>
+  <Step title="Clone the Repository">
+    ```bash
+    git clone https://github.com/Arindam200/awesome-ai-apps.git
+    cd simple_ai_agents/newsletter_agent
+    ```
+  </Step>
+  
+  <Step title="Create Virtual Environment (Recommended)">
+    ```bash
+    python -m venv venv
+    source venv/bin/activate  # On Windows: venv\Scripts\activate
+    ```
+  </Step>
+  
+  <Step title="Install Dependencies">
+    Using pip:
+    ```bash
+    pip install -r requirements.txt
+    ```
+    
+    Or using uv (recommended):
+    ```bash
+    uv sync
+    ```
+  </Step>
+  
+  <Step title="Configure Environment">
+    Create a `.env` file in the project root:
+    ```env
+    FIRECRAWL_API_KEY=your_firecrawl_api_key
+    NEBIUS_API_KEY=your_nebius_api_key
+    ```
+  </Step>
+</Steps>
+
+## Implementation
+
+### Newsletter Agent Configuration
+
+The core of the newsletter generator is built using the Agno framework with specialized tools:
+
+```python
+from agno.agent import Agent
+from agno.models.nebius import Nebius
+from agno.tools.firecrawl import FirecrawlTools
+from agno.storage.sqlite import SqliteStorage
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Get API keys from environment
+FIRECRAWL_API_KEY = os.getenv("FIRECRAWL_API_KEY")
+NEBIUS_API_KEY = os.getenv("NEBIUS_API_KEY")
+
+# Newsletter Research Agent
+newsletter_agent = Agent(
+    model=Nebius(
+        id="meta-llama/Meta-Llama-3.1-70B-Instruct",
+        api_key=NEBIUS_API_KEY
+    ),
+    tools=[
+        FirecrawlTools(
+            search=True,
+            formats=["markdown", "links"],
+            search_params={
+                "limit": 2,
+                "tbs": "qdr:w",  # Past week
+            },
+        ),
+    ],
+    description="""You are NewsletterResearch-X, an elite research assistant 
+    specializing in discovering and extracting high-quality content for 
+    compelling newsletters.""",
+    instructions=[
+        "Use firecrawl_search to find recent articles about the topic",
+        "Extract key insights, trends, and expert opinions",
+        "Create compelling headlines and engaging content",
+        "Follow the newsletter template structure",
+        "Maintain proper attribution and citation"
+    ],
+    markdown=True,
+    show_tool_calls=True,
+    storage=SqliteStorage(
+        table_name="newsletter_agent",
+        db_file="tmp/newsletter_agent.db",
+    )
+)
+```
+
+### Newsletter Generation Function
+
+The main function that orchestrates the newsletter creation:
+
+```python
+def NewsletterGenerator(
+    topic: str, 
+    search_limit: int = 5, 
+    time_range: str = "qdr:w"
+) -> Dict[str, Any]:
+    """
+    Generate a newsletter based on the given topic and search parameters.
+    
+    Args:
+        topic: The topic to generate the newsletter about
+        search_limit: Maximum number of articles to search and analyze
+        time_range: Time range for article search (e.g., "qdr:w" for past week)
+    
+    Returns:
+        Processed newsletter content with structured metadata
+    """
+    try:
+        # Update search parameters
+        newsletter_agent.tools[0].search_params.update({
+            'limit': search_limit,
+            'tbs': time_range
+        })
+        
+        response = newsletter_agent.run(topic)
+        return response
+    except Exception as e:
+        raise RuntimeError(f'Newsletter generation failed: {e}') from e
+```
+
+## Usage
+
+<Steps>
+  <Step title="Start the Application">
+    ```bash
+    streamlit run app.py
+    ```
+    Open your browser at http://localhost:8501
+  </Step>
+  
+  <Step title="Enter API Keys">
+    Enter your API keys in the sidebar (or set them in the .env file)
+  </Step>
+  
+  <Step title="Choose a Topic">
+    Enter a topic or select from example topics:
+    - Latest developments in AI
+    - Cryptocurrency market trends
+    - Tech industry news
+    - Climate change updates
+  </Step>
+  
+  <Step title="Configure Parameters">
+    Set search parameters:
+    - Number of articles (2-10)
+    - Time range (past day, week, month)
+  </Step>
+  
+  <Step title="Generate Newsletter">
+    Click "Generate Newsletter" and wait for results
+  </Step>
+  
+  <Step title="Download">
+    Download the generated newsletter in markdown format
+  </Step>
+</Steps>
+
+## Newsletter Structure
+
+The generated newsletters follow this professional structure:
+
+<Accordion title="Newsletter Template">
+  ```markdown
+  # [Compelling Subject Line]
+  
+  ## Welcome
+  [Engaging hook and context]
+  
+  ## [Main Story]
+  [Key insights and analysis]
+  [Expert quotes and statistics]
+  
+  ## Featured Content
+  [Deeper exploration]
+  [Real-world examples]
+  
+  ## Quick Updates
+  [Actionable insights]
+  [Expert recommendations]
+  
+  ## This Week's Highlights
+  - [Notable update 1]
+  - [Important news 2]
+  - [Key development 3]
+  
+  ## Sources & Further Reading
+  [Properly attributed sources with links]
+  ```
+</Accordion>
+
+## Technical Details
+
+### Architecture
+
+<CardGroup cols={2}>
+  <Card title="UI Layer" icon="window">
+    Streamlit interface for user interactions
+  </Card>
+  <Card title="Agent Layer" icon="robot">
+    Agno agent framework for workflow orchestration
+  </Card>
+  <Card title="Research Layer" icon="search">
+    Firecrawl for real-time web research
+  </Card>
+  <Card title="AI Layer" icon="brain">
+    Nebius AI for content generation
+  </Card>
+</CardGroup>
+
+### Storage
+
+The agent uses SQLite for persistent storage:
+
+```python
+storage=SqliteStorage(
+    table_name="newsletter_agent",
+    db_file="tmp/newsletter_agent.db",
+)
+```
+
+This maintains conversation context and agent history across sessions.
+
+### Search Parameters
+
+Customize the Firecrawl search behavior:
+
+| Parameter | Description | Default |
+|-----------|-------------|----------|
+| `limit` | Number of articles to search | 2 |
+| `tbs` | Time range (qdr:d=day, qdr:w=week, qdr:m=month) | "qdr:w" |
+| `formats` | Output formats | ["markdown", "links"] |
+
+<Note>
+  The time-based search parameter `tbs` uses Google search syntax:
+  - `qdr:d` - Past 24 hours
+  - `qdr:w` - Past week
+  - `qdr:m` - Past month
+  - `qdr:y` - Past year
+</Note>
+
+## Project Structure
+
+```
+newsletter_agent/
+├── app.py              # Streamlit web interface
+├── main.py             # Core agent workflow and newsletter generation logic
+├── requirements.txt    # Python dependencies
+├── demo.gif            # Demo animation
+├── tmp/
+│   └── newsletter_agent.db  # Local database for agent storage
+└── README.md           # Documentation
+```
+
+## Example Workflow
+
+Here's what happens when you generate a newsletter:
+
+<Steps>
+  <Step title="User Input">
+    User enters "Latest developments in AI" as the topic
+  </Step>
+  
+  <Step title="Web Research">
+    Firecrawl searches for recent articles from the past week
+  </Step>
+  
+  <Step title="Content Extraction">
+    Agent extracts key information from 5 authoritative sources
+  </Step>
+  
+  <Step title="Analysis">
+    AI identifies trends, patterns, and expert opinions
+  </Step>
+  
+  <Step title="Synthesis">
+    Nebius AI generates structured newsletter content
+  </Step>
+  
+  <Step title="Formatting">
+    Content is formatted following the professional template
+  </Step>
+  
+  <Step title="Output">
+    User receives polished newsletter with sources and citations
+  </Step>
+</Steps>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Topic Selection" icon="bullseye">
+    Choose specific, focused topics for better results
+  </Card>
+  <Card title="Article Limit" icon="list">
+    Start with 5-7 articles for comprehensive coverage
+  </Card>
+  <Card title="Time Range" icon="clock">
+    Use past week for trending topics, past month for analysis
+  </Card>
+  <Card title="Review Output" icon="eye">
+    Always review generated content before publishing
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="API Key Errors">
+    Ensure both `FIRECRAWL_API_KEY` and `NEBIUS_API_KEY` are correctly set in your `.env` file.
+  </Accordion>
+  
+  <Accordion title="No Articles Found">
+    Try adjusting the time range or broadening your topic. Check your Firecrawl API key validity.
+  </Accordion>
+  
+  <Accordion title="Generation Timeout">
+    Reduce the number of articles or check your internet connection.
+  </Accordion>
+  
+  <Accordion title="Database Errors">
+    Ensure the `tmp/` directory exists and has write permissions.
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Agno Framework" icon="book" href="https://github.com/agno-agi/agno">
+    Learn more about Agno's capabilities
+  </Card>
+  <Card title="Firecrawl API" icon="fire" href="https://www.firecrawl.dev/">
+    Explore Firecrawl documentation
+  </Card>
+  <Card title="Nebius AI" icon="bolt" href="https://tokenfactory.nebius.com/">
+    Discover Nebius AI models
+  </Card>
+  <Card title="Advanced Features" icon="rocket">
+    Add custom templates and styling
+  </Card>
+</CardGroup>

@@ -1,0 +1,199 @@
+---
+title: Memory AI Agents
+description: Agents with persistent memory for context retention across sessions
+icon: brain
+---
+
+Memory agents maintain context across conversations and sessions, learning from past interactions to provide personalized and context-aware responses. These projects use GibsonAI Memori and other memory frameworks for long-term context retention.
+
+## Why Memory Matters
+
+<CardGroup cols={2}>
+  <Card title="Personalization" icon="user">
+    Remember user preferences, history, and context
+  </Card>
+  
+  <Card title="Continuity" icon="arrows-rotate">
+    Maintain conversations across sessions and time
+  </Card>
+  
+  <Card title="Learning" icon="brain">
+    Improve responses based on past interactions
+  </Card>
+  
+  <Card title="Context Awareness" icon="lightbulb">
+    Make informed decisions using historical data
+  </Card>
+</CardGroup>
+
+## All Memory Agent Projects
+
+<CardGroup cols={2}>
+  <Card title="Agno Memory Agent" icon="brain" href="/examples/memory/agno-memory">
+    Simple memory-enabled agents using Agno framework with persistent context storage and retrieval.
+  </Card>
+  
+  
+  <Card title="arXiv Researcher with Memori" icon="graduation-cap" href="/examples/memory/arxiv-researcher">
+    Academic research assistant with memory integration for tracking research progress and insights.
+  </Card>
+  
+  
+  <Card title="Blog Writing Agent" icon="pen" href="/examples/memory/blog-writing">
+    Content creation with Digital Ocean and Memori for consistent writing style and topic tracking.
+  </Card>
+  
+  
+  
+  <Card title="Job Search Agent" icon="briefcase" href="/examples/memory/job-search">
+    Career assistant remembering job preferences, applications, and interview feedback across sessions.
+  </Card>
+  
+  
+  <Card title="Social Media Agent" icon="share-nodes" href="/examples/memory/social-media">
+    Twitter bot analyzing your writing style with Memori and generating tweets matching your voice.
+  </Card>
+  
+  
+</CardGroup>
+
+## Memory Integration Patterns
+
+### GibsonAI Memori
+
+The most common memory provider in these projects:
+
+```python
+from agno import Agent
+
+agent = Agent(
+    model="meta-llama/Meta-Llama-3.1-70B-Instruct",
+    memory={"provider": "memori", "api_key": os.getenv("MEMORI_API_KEY")},
+    storage={"provider": "sqlite", "path": "agent_storage.db"},
+    instructions="Remember user preferences and conversation history"
+)
+```
+
+### Key Features
+- **Persistent storage** across sessions
+- **Semantic search** over conversation history
+- **Context retrieval** based on relevance
+- **User-specific memories** for personalization
+
+## Use Case Categories
+
+### Professional Assistance
+- **AI Consultant Agent** - Business advice with context
+- **Job Search Agent** - Career tracking
+- **Customer Support Voice Agent** - Personalized support
+
+### Content Creation
+- **Blog Writing Agent** - Consistent writing style
+- **Social Media Agent** - Voice matching
+- **YouTube Trend Agent** - Content strategy
+
+### Learning & Research
+- **arXiv Researcher** - Research progress tracking
+- **Study Coach Agent** - Personalized learning
+
+### Monitoring & Analysis
+- **Brand Reputation Monitor** - Sentiment tracking
+- **Product Launch Agent** - Project management
+
+## Memory Architecture
+
+<Accordion title="Memory Storage">
+  **Local Storage Options:**
+  - SQLite databases for conversation history
+  - File-based storage for session data
+  - In-memory caching for recent context
+  
+  **Cloud Storage:**
+  - GibsonAI Memori for distributed memory
+  - Database integration for persistent state
+</Accordion>
+
+<Accordion title="Memory Retrieval">
+  **Retrieval Strategies:**
+  - Semantic similarity search
+  - Time-based filtering (recent vs. historical)
+  - User-specific context isolation
+  - Topic-based memory organization
+</Accordion>
+
+<Accordion title="Context Management">
+  **Context Window:**
+  - Recent conversation history (last N messages)
+  - Relevant historical context
+  - User profile and preferences
+  - Task-specific context
+</Accordion>
+
+## Getting Started
+
+<Steps>
+  <Step title="Choose Your Use Case">
+    Select a memory agent that fits your application needs
+  </Step>
+  
+  <Step title="Set Up Memory Provider">
+    Configure GibsonAI Memori or other memory system with API keys
+  </Step>
+  
+  <Step title="Initialize Storage">
+    Set up local database or connect to cloud storage
+  </Step>
+  
+  <Step title="Configure Memory Settings">
+    Define what information to remember and retrieval strategies
+  </Step>
+  
+  <Step title="Test Memory Persistence">
+    Run multiple sessions to verify context is maintained
+  </Step>
+</Steps>
+
+## Prerequisites
+
+Memory agents typically require:
+
+- **Python 3.10+** for agent framework
+- **Memory API keys** (GibsonAI Memori, etc.)
+- **LLM provider keys** (Nebius, OpenAI)
+- **Storage configuration** (SQLite, PostgreSQL, etc.)
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Data Privacy" icon="lock">
+    Implement proper data retention policies and user consent
+  </Card>
+  
+  <Card title="Memory Cleanup" icon="broom">
+    Regularly prune old or irrelevant memories to maintain performance
+  </Card>
+  
+  <Card title="Context Relevance" icon="filter">
+    Retrieve only relevant memories for current conversation
+  </Card>
+  
+  <Card title="Fallback Handling" icon="shield">
+    Handle memory system failures gracefully
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Add External Tools" icon="plug" href="/categories/mcp-agents">
+    Combine memory with MCP for context-aware tool use
+  </Card>
+  
+  <Card title="Build RAG Systems" icon="database" href="/categories/rag-applications">
+    Use memory alongside vector databases for knowledge retrieval
+  </Card>
+  
+  <Card title="Create Complex Workflows" icon="robot" href="/categories/advanced-agents">
+    Integrate memory into multi-agent systems
+  </Card>
+</CardGroup>

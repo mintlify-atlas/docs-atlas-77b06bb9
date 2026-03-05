@@ -1,0 +1,500 @@
+---
+title: Smart Scheduler Assistant
+description: Intelligent AI assistant that reads Gmail, filters important emails, and automatically manages Google Calendar
+---
+
+## Overview
+
+The Smart Scheduler Assistant is an advanced multi-agent system that automates email management and calendar scheduling. Built with the Agno framework, it leverages multiple specialized AI agents to streamline your productivity workflow by reading Gmail, filtering important messages, and automatically updating Google Calendar.
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Smart Email Reading" icon="envelope-open-text">
+    Automatically fetches and reads latest Gmail messages with detailed content extraction
+  </Card>
+  <Card title="Intelligent Filtering" icon="filter">
+    AI-powered analysis to distinguish important emails from noise and spam
+  </Card>
+  <Card title="Automated Calendar" icon="calendar-check">
+    Seamlessly creates, updates, and deletes Google Calendar events from email content
+  </Card>
+  <Card title="Multi-Agent System" icon="users">
+    Coordinated team of specialized agents working together for optimal results
+  </Card>
+  <Card title="Conversational Interface" icon="comments">
+    Interactive CLI for natural language interactions
+  </Card>
+  <Card title="Persistent Memory" icon="database">
+    Built-in SQLite database maintains conversation context and history
+  </Card>
+</CardGroup>
+
+## Tech Stack
+
+<CardGroup cols={2}>
+  <Card title="Python" icon="python">
+    Core programming language
+  </Card>
+  <Card title="Agno Framework" icon="cube">
+    Multi-agent AI orchestration
+  </Card>
+  <Card title="Nebius AI" icon="bolt">
+    Fast LLM inference (Qwen 3 32B model)
+  </Card>
+  <Card title="Gmail API" icon="envelope">
+    Email reading and management
+  </Card>
+  <Card title="Google Calendar API" icon="calendar">
+    Calendar event management
+  </Card>
+  <Card title="SQLite" icon="database">
+    Conversation history and agent memory
+  </Card>
+</CardGroup>
+
+## How It Works
+
+The Smart Scheduler Assistant operates through a coordinated multi-agent system:
+
+<Steps>
+  <Step title="Email Agent">
+    Retrieves and reads the latest emails from Gmail, summarizes content, and filters unnecessary emails
+  </Step>
+  
+  <Step title="Calendar Agent">
+    Processes filtered emails and updates Google Calendar accordingly
+  </Step>
+  
+  <Step title="Team Coordinator">
+    Orchestrates workflow between agents to ensure seamless operation
+  </Step>
+</Steps>
+
+The system intelligently extracts event details from emails (dates, times, locations) and automatically schedules them in your calendar, making reasonable assumptions where necessary for missing information.
+
+## Prerequisites
+
+<CardGroup cols={2}>
+  <Card title="Python 3.9+" icon="python">
+    Python 3.9 or higher required
+  </Card>
+  <Card title="Nebius API Key" icon="key">
+    [Get your API key](https://tokenfactory.nebius.com/)
+  </Card>
+  <Card title="Google Cloud Project" icon="google">
+    Gmail and Calendar APIs enabled
+  </Card>
+  <Card title="OAuth Credentials" icon="shield">
+    OAuth 2.0 credentials file (credentials.json)
+  </Card>
+</CardGroup>
+
+## Google Cloud Setup
+
+<Steps>
+  <Step title="Create a Google Cloud Project">
+    1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+    2. Click on the project dropdown and select "New Project"
+    3. Name your project (e.g., "Smart Scheduler Assistant")
+    4. Click "Create" and select your newly created project
+  </Step>
+  
+  <Step title="Enable Required APIs">
+    1. Navigate to "APIs & Services" > "Library"
+    2. Search for "Gmail API" and click "Enable"
+    3. Search for "Google Calendar API" and click "Enable"
+  </Step>
+  
+  <Step title="Create OAuth 2.0 Credentials">
+    1. Go to "APIs & Services" > "Credentials"
+    2. Click "Create Credentials" > "OAuth client ID"
+    3. Configure OAuth consent screen if prompted:
+       - Select "External" user type
+       - Fill in app name, support email, and developer email
+       - Click through scopes and test users sections
+    4. Select "Desktop app" as application type
+    5. Give it a name (e.g., "Smart Scheduler Desktop Client")
+    6. Click "Create"
+  </Step>
+  
+  <Step title="Download Credentials">
+    1. Click "Download JSON" for your OAuth client
+    2. Rename the file to `credentials.json`
+    3. Move it to your project root directory
+  </Step>
+  
+  <Step title="Authenticate">
+    Before running the main application:
+    ```bash
+    python authenticate.py
+    ```
+    
+    This will:
+    - Open a browser for Google account authentication
+    - Prompt you to grant Gmail and Calendar permissions
+    - Generate a `token.json` file for future use
+    
+    <Warning>
+      You may see a warning that the app isn't verified. Click "Advanced" and "Go to Smart Scheduler Assistant (unsafe)" to proceed.
+    </Warning>
+  </Step>
+</Steps>
+
+## Installation
+
+<Steps>
+  <Step title="Clone the Repository">
+    ```bash
+    git clone https://github.com/Arindam200/awesome-ai-apps.git
+    cd awesome-ai-apps/simple_ai_agents/email_to_calendar_scheduler
+    ```
+  </Step>
+  
+  <Step title="Create Virtual Environment">
+    ```bash
+    python -m venv .venv
+    source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+    ```
+  </Step>
+  
+  <Step title="Install Dependencies">
+    Using uv (recommended):
+    ```bash
+    uv sync
+    ```
+    
+    Or using pip:
+    ```bash
+    pip install -r requirements.txt
+    ```
+  </Step>
+  
+  <Step title="Configure Environment">
+    Create a `.env` file:
+    ```env
+    NEBIUS_API_KEY="your_nebius_api_key_here"
+    TIMEZONE=America/New_York  # Your timezone in IANA format
+    ```
+  </Step>
+  
+  <Step title="Place Google Credentials">
+    Ensure `credentials.json` is in the project root directory
+  </Step>
+</Steps>
+
+## Implementation
+
+### Email Agent
+
+The email agent specializes in Gmail operations:
+
+```python
+from agno.agent import Agent
+from agno.models.nebius import Nebius
+from agno.tools.gmail import GmailTools
+from agno.db.sqlite import SqliteDb
+import os
+
+email_agent = Agent(
+    model=Nebius(id="Qwen/Qwen3-32b", api_key=os.getenv("NEBIUS_API_KEY")),
+    markdown=True,
+    tools=[GmailTools(credentials_path="credentials.json", port=8090)],
+    description="You are a Gmail reading specialist that can search and read emails.",
+    instructions=[
+        "Use the tools to search and read emails from Gmail.",
+        "Focus on extracting key details such as sender, subject, and body.",
+        "Summarize the body of the email concisely.",
+        "Never fabricate email content; only use available information.",
+        "If no emails are found, respond with 'No emails found.'",
+    ],
+    db=db,
+    add_history_to_context=True,
+    num_history_runs=3,
+    read_chat_history=True,
+)
+```
+
+### Calendar Agent
+
+The calendar agent manages Google Calendar operations:
+
+```python
+from agno.tools.googlecalendar import GoogleCalendarTools
+
+calendar_agent = Agent(
+    model=Nebius(id="Qwen/Qwen3-32b", api_key=os.getenv("NEBIUS_API_KEY")),
+    tools=[
+        GoogleCalendarTools(
+            credentials_path="credentials.json",
+            allow_update=True,
+        )
+    ],
+    instructions=[
+        f"""
+        You are a scheduling assistant.
+        You should help users to perform these actions in their Google calendar:
+            - get their scheduled events from a certain date and time
+            - create events based on provided details
+            - update existing events
+            - delete events
+            - find available time slots for scheduling
+            - all times are in {os.getenv('TIMEZONE')}
+        """
+    ],
+    add_datetime_to_context=True,
+    db=db,
+    add_history_to_context=True,
+    num_history_runs=3,
+    read_chat_history=True,
+)
+```
+
+### Team Orchestration
+
+The team coordinator manages agent collaboration:
+
+```python
+from agno.team import Team
+
+team = Team(
+    name="Productivity Agent",
+    members=[email_agent, calendar_agent],
+    description="Team to extract emails, filter important emails and update Google Calendar.",
+    model=Nebius(id="Qwen/Qwen3-32b", api_key=os.getenv("NEBIUS_API_KEY")),
+    instructions=[
+        "First, use the email agent to find and read the latest emails",
+        "Extract important emails with key details",
+        "Then, use the calendar agent to update Google Calendar",
+        "If details are missing, make reasonable assumptions",
+        "Output the final calendar updates made",
+    ],
+    db=db,
+    add_history_to_context=True,
+    num_history_runs=3,
+    read_team_history=True,
+)
+```
+
+## Usage
+
+<Steps>
+  <Step title="Run the Application">
+    ```bash
+    python main.py
+    ```
+  </Step>
+  
+  <Step title="Interact with the Assistant">
+    The assistant will greet you with:
+    ```
+    🧠 Smart Scheduler Assistant is running. Type 'exit' to quit.
+    ```
+  </Step>
+  
+  <Step title="Enter Natural Language Commands">
+    Type your requests:
+    <CodeGroup>
+    ```text Read Emails
+    Read my latest 5 emails and schedule any meetings
+    ```
+    
+    ```text Check Calendar
+    Check my calendar for tomorrow
+    ```
+    
+    ```text Create Event
+    Create an event for team meeting on Friday at 3 PM
+    ```
+    
+    ```text Update Event
+    Update the project review event to 4 PM
+    ```
+    </CodeGroup>
+  </Step>
+  
+  <Step title="Exit">
+    Type `exit` or `quit` to close the assistant
+  </Step>
+</Steps>
+
+## Example Interactions
+
+<AccordionGroup>
+  <Accordion title="Reading and Scheduling from Emails">
+    **User:** Read my latest 5 emails and schedule any meetings
+    
+    **Assistant:** 
+    1. Reads the 5 most recent emails
+    2. Identifies emails with meeting information
+    3. Extracts dates, times, and details
+    4. Creates calendar events automatically
+    5. Reports: "Created 2 new calendar events from your emails"
+  </Accordion>
+  
+  <Accordion title="Checking Calendar Availability">
+    **User:** Check my calendar for tomorrow
+    
+    **Assistant:**
+    - Lists all events scheduled for tomorrow
+    - Shows times and event details
+    - Identifies free time slots
+  </Accordion>
+  
+  <Accordion title="Creating New Events">
+    **User:** Create an event for team meeting on Friday at 3 PM
+    
+    **Assistant:**
+    - Creates a calendar event
+    - Sets the date to next Friday
+    - Sets time to 3:00 PM in your timezone
+    - Confirms: "Team meeting scheduled for Friday, 3:00 PM"
+  </Accordion>
+</AccordionGroup>
+
+## Project Structure
+
+```
+email_to_calendar_scheduler/
+├── tmp/                   # SQLite database storage
+│   └── data.db            # Agent memory and conversation history
+├── .venv/                 # Virtual environment
+├── .env                   # Environment variables (API keys)
+├── credentials.json       # Google OAuth credentials
+├── token.json             # Generated after authentication
+├── authenticate.py        # Authentication script
+├── main.py                # Main application entry point
+├── requirements.txt       # Python dependencies
+└── README.md              # Project documentation
+```
+
+## Configuration
+
+Customize the assistant's behavior in `main.py`:
+
+### Timezone Settings
+
+Set your timezone in the `.env` file using [IANA timezone format](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones):
+
+```env
+TIMEZONE=America/New_York     # Eastern Time
+TIMEZONE=America/Los_Angeles  # Pacific Time
+TIMEZONE=Europe/London        # GMT/BST
+TIMEZONE=Asia/Kolkata         # Indian Standard Time
+```
+
+### Agent Memory
+
+Control conversation history:
+
+```python
+num_history_runs=3  # Number of previous interactions to remember
+read_chat_history=True  # Enable conversation context
+```
+
+### Email Processing
+
+Adjust the number of emails to process:
+
+```python
+# In your user message
+"Read my latest 10 emails and schedule any meetings"
+```
+
+## Security Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Protect Credentials" icon="lock">
+    Never commit `credentials.json` or `token.json` to version control
+  </Card>
+  <Card title="Environment Variables" icon="key">
+    Store API keys in `.env` file, not in code
+  </Card>
+  <Card title="OAuth Scopes" icon="shield">
+    Only grant necessary permissions during authentication
+  </Card>
+  <Card title="Token Security" icon="user-lock">
+    Keep `token.json` secure; it provides access to your accounts
+  </Card>
+</CardGroup>
+
+<Warning>
+  The `token.json` file stores your access and refresh tokens. Keep this file secure and do not share it publicly. If compromised, delete it and run `authenticate.py` again to regenerate.
+</Warning>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Missing Environment Variables">
+    Error: `NEBIUS_API_KEY not found in environment`
+    
+    **Solution:** Ensure your `.env` file exists and contains the required API key:
+    ```env
+    NEBIUS_API_KEY=your_key_here
+    TIMEZONE=America/New_York
+    ```
+  </Accordion>
+  
+  <Accordion title="credentials.json Not Found">
+    Error: `credentials.json not found`
+    
+    **Solution:** Download OAuth credentials from Google Cloud Console and place in project root.
+  </Accordion>
+  
+  <Accordion title="token.json Not Found">
+    Error: `token.json not found`
+    
+    **Solution:** Run the authentication script:
+    ```bash
+    python authenticate.py
+    ```
+  </Accordion>
+  
+  <Accordion title="Authentication Errors">
+    If you encounter authentication issues:
+    1. Delete `token.json`
+    2. Run `python authenticate.py` again
+    3. Complete the OAuth flow in your browser
+  </Accordion>
+  
+  <Accordion title="Database Errors">
+    If you encounter database errors:
+    1. Ensure `tmp/` directory exists
+    2. Check write permissions
+    3. Delete `tmp/data.db` to reset (loses conversation history)
+  </Accordion>
+</AccordionGroup>
+
+## Advanced Features
+
+<CardGroup cols={2}>
+  <Card title="Persistent Memory" icon="brain">
+    SQLite database maintains conversation context across sessions
+  </Card>
+  <Card title="Multi-Agent Collaboration" icon="users">
+    Specialized agents work together for complex tasks
+  </Card>
+  <Card title="Intelligent Filtering" icon="filter">
+    AI distinguishes important emails from spam and noise
+  </Card>
+  <Card title="Smart Assumptions" icon="lightbulb">
+    Makes reasonable assumptions for missing event details
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Agno Framework" icon="book" href="https://github.com/agno-agi/agno">
+    Explore Agno's multi-agent capabilities
+  </Card>
+  <Card title="Nebius AI" icon="bolt" href="https://tokenfactory.nebius.com/">
+    Learn about Nebius AI models
+  </Card>
+  <Card title="Gmail API" icon="envelope" href="https://developers.google.com/gmail/api">
+    Google Gmail API documentation
+  </Card>
+  <Card title="Calendar API" icon="calendar" href="https://developers.google.com/calendar/api">
+    Google Calendar API documentation
+  </Card>
+</CardGroup>

@@ -1,0 +1,382 @@
+---
+title: 'Doc-MCP'
+description: 'Transform GitHub documentation into intelligent MCP servers with semantic search and RAG'
+icon: 'book-open'
+---
+
+## Overview
+
+Doc-MCP is a comprehensive documentation RAG system that transforms GitHub repositories into queryable knowledge bases accessible via the Model Context Protocol (MCP). It provides semantic search, AI-powered Q&A, and batch processing capabilities for documentation ingestion.
+
+## Features
+
+- **Semantic Search** - Find answers across documentation using natural language
+- **AI-Powered Q&A** - Get intelligent responses with source citations
+- **Batch Processing** - Ingest entire repositories with progress tracking
+- **Incremental Updates** - Detect and sync only changed files
+- **MCP Server** - Expose documentation through Model Context Protocol
+- **Repository Management** - Complete CRUD operations for ingested docs
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[GitHub Repo] --> B[Doc-MCP]
+    B --> C[MongoDB Atlas]
+    B --> D[Vector Store]
+    B --> E[MCP Server]
+    E --> F[AI Agents]
+```
+
+## Prerequisites
+
+- Python 3.13+
+- MongoDB Atlas with Vector Search enabled
+- Nebius API key for embeddings and LLM
+- GitHub token (optional, for private repos)
+
+## Installation
+
+<Steps>
+  <Step title="Clone Repository">
+    ```bash
+    git clone https://github.com/md-abid-hussain/doc-mcp.git
+    cd doc-mcp
+    ```
+  </Step>
+
+  <Step title="Create Virtual Environment">
+    ```bash
+    python -m venv .venv
+    source .venv/bin/activate  # Linux/Mac
+    # .venv\Scripts\activate   # Windows
+    ```
+  </Step>
+
+  <Step title="Install Dependencies">
+    ```bash
+    pip install -r requirements.txt
+    ```
+  </Step>
+
+  <Step title="Configure Environment">
+    Create a `.env` file:
+    ```bash
+    cp .env.example .env
+    ```
+
+    Add your credentials:
+    ```env
+    NEBIUS_API_KEY=your_nebius_api_key_here
+    MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/
+    GITHUB_API_KEY=your_github_token_here  # Optional
+    ```
+  </Step>
+
+  <Step title="Setup Database">
+    ```bash
+    python scripts/db_setup.py setup
+    ```
+  </Step>
+</Steps>
+
+## Usage
+
+### Starting the Application
+
+```bash
+python main.py
+```
+
+The application will launch a Gradio interface at `http://localhost:7860`.
+
+### MCP Server Access
+
+The MCP server is automatically exposed at:
+```
+http://127.0.0.1:7860/gradio_api/mcp/sse
+```
+
+## MCP Integration
+
+### Gradio MCP Server
+
+Doc-MCP uses Gradio's built-in MCP server functionality:
+
+```python
+from src.ui.main import main
+
+class DocMCPApp:
+    def launch(self, **kwargs):
+        """Launch with MCP server enabled."""
+        demo = self.create_interface()
+        return demo.launch(mcp_server=True)
+```
+
+### MCP Tools Available
+
+<AccordionGroup>
+  <Accordion title="list_available_repos_docs">
+    List all ingested repositories.
+
+    **Returns:** List of repositories with names and branches
+
+    ```python
+    def list_available_repos_docs(self) -> List[Dict[str, str]]:
+        repos = repository_manager.repos_collection.find(
+            {}, {"repo_name": 1, "branch": 1, "_id": 0}
+        )
+        return list(repos)
+    ```
+  </Accordion>
+
+  <Accordion title="list_repository_files">
+    List files in a repository with optional filtering.
+
+    **Parameters:**
+    - `repo_name` (str): Repository name
+    - `file_extensions` (List[str]): Extensions to filter (default: [".md", ".mdx"])
+    - `branch` (str): Branch name (default: "main")
+
+    **Returns:** List of file paths
+
+    ```python
+    def list_repository_files(
+        self,
+        repo_name: str,
+        file_extensions: Optional[List[str]] = None,
+        branch: Optional[str] = None,
+    ) -> Union[List[str], Dict[str, str]]:
+        if not file_extensions:
+            file_extensions = [".md", ".mdx"]
+        
+        filtered_files, _ = github_client.get_repository_tree(
+            repo_url=repo_name, 
+            file_extensions=file_extensions, 
+            branch=branch
+        )
+        return filtered_files
+    ```
+  </Accordion>
+
+  <Accordion title="get_single_file_content_from_repo">
+    Retrieve content of a single file.
+
+    **Parameters:**
+    - `repo_name` (str): Repository name
+    - `file_path` (str): Path to file
+    - `branch` (str): Branch name (default: "main")
+
+    **Returns:** File content
+
+    ```python
+    def get_single_file_content_from_repo(
+        self, 
+        repo_name: str, 
+        file_path: str, 
+        branch: Optional[str] = None
+    ) -> Dict[str, str]:
+        file, _ = asyncio.run(
+            load_files_from_github(
+                repo_url=repo_name, 
+                file_paths=[file_path], 
+                branch=branch
+            )
+        )
+        return {
+            "file_path": file_path, 
+            "content": file[0].get_content()
+        }
+    ```
+  </Accordion>
+
+  <Accordion title="get_multi_file_content_from_repo">
+    Retrieve content of multiple files.
+
+    **Parameters:**
+    - `repo_name` (str): Repository name
+    - `file_paths` (List[str]): List of file paths
+    - `branch` (str): Branch name (default: "main")
+
+    **Returns:** List of file contents
+  </Accordion>
+
+  <Accordion title="query_doc">
+    Execute semantic search query against repository.
+
+    **Parameters:**
+    - `repo_name` (str): Repository name
+    - `query` (str): Natural language query
+    - `mode` (str): Search mode ("default", "text_search", "hybrid")
+    - `top_k` (int): Number of results (default: 5, max: 100)
+
+    **Returns:** Query results with source nodes
+
+    ```python
+    def query_doc(
+        self,
+        repo_name: str,
+        query: str,
+        mode: Optional[str] = "default",
+        top_k: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        if not top_k or top_k <= 0:
+            top_k = 5
+        if top_k > 100:
+            top_k = 100
+            
+        return create_query_retriever(repo_name).make_query(
+            query, mode, top_k
+        )
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Web Interface Usage
+
+### Documentation Ingestion
+
+1. Navigate to "📥 Documentation Ingestion" tab
+2. Enter GitHub repository URL (e.g., `owner/repo`)
+3. Select markdown files to process
+4. Execute two-step pipeline:
+   - Load files from GitHub
+   - Generate embeddings
+
+### Query Documentation
+
+1. Go to "🤖 AI Documentation Assistant" tab
+2. Select your repository
+3. Ask natural language questions
+4. Get AI responses with source citations
+
+### Repository Management
+
+1. Use "⚙️ Repository Management" tab
+2. View statistics and file counts
+3. Delete repositories when needed
+
+## Configuration
+
+### Environment Variables
+
+```env
+# Required
+NEBIUS_API_KEY=your_nebius_api_key_here
+MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/
+
+# Optional
+GITHUB_API_KEY=your_github_token_here
+CHUNK_SIZE=3072
+SIMILARITY_TOP_K=5
+GITHUB_CONCURRENT_REQUESTS=10
+```
+
+### MongoDB Atlas Setup
+
+<Steps>
+  <Step title="Create Cluster">
+    Create a MongoDB Atlas cluster with **Vector Search** enabled
+  </Step>
+
+  <Step title="Database Structure">
+    The following collections are auto-created:
+    - `doc_rag` - Documents with embeddings
+    - `ingested_repos` - Repository metadata
+  </Step>
+
+  <Step title="Vector Search Index">
+    Ensure Vector Search is properly configured for semantic search
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Rate Limits">
+    Add GitHub token for 5000 requests/hour (vs 60 without token)
+    
+    ```env
+    GITHUB_API_KEY=your_github_token_here
+    ```
+  </Accordion>
+
+  <Accordion title="Memory Issues">
+    Reduce `CHUNK_SIZE` in `.env`:
+    
+    ```env
+    CHUNK_SIZE=2048
+    ```
+  </Accordion>
+
+  <Accordion title="Connection Errors">
+    Verify MongoDB Atlas Vector Search is enabled:
+    
+    ```bash
+    python scripts/db_setup.py status
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Advanced Features
+
+### RAG Pipeline
+
+Doc-MCP uses LlamaIndex for RAG implementation:
+
+```python
+from llama_index.core import VectorStoreIndex
+from llama_index.vector_stores.mongodb import MongoDBAtlasVectorStore
+
+# Vector store configuration
+vector_store = MongoDBAtlasVectorStore(
+    mongodb_client=client,
+    db_name="doc_rag",
+    collection_name="documents",
+    index_name="vector_index"
+)
+
+# Query with semantic search
+query_engine = index.as_query_engine(
+    similarity_top_k=top_k,
+    search_mode=mode
+)
+```
+
+### GitHub Integration
+
+```python
+from src.github.client import github_client
+from src.github.file_loader import load_files_from_github
+
+# Load files from repository
+files, stats = await load_files_from_github(
+    repo_url="owner/repo",
+    file_paths=["docs/intro.md"],
+    branch="main"
+)
+```
+
+## Source Code
+
+View the complete source code at: `~/workspace/source/mcp_ai_agents/doc_mcp/`
+
+<CardGroup cols={2}>
+  <Card title="GitHub Repository" icon="github" href="https://github.com/md-abid-hussain/doc-mcp">
+    View the official repository
+  </Card>
+  <Card title="MongoDB Atlas" icon="database" href="https://www.mongodb.com/products/platform/atlas-vector-search">
+    Learn about Vector Search
+  </Card>
+</CardGroup>
+
+## Related Examples
+
+<CardGroup cols={2}>
+  <Card title="GitHub MCP Agent" icon="github" href="/examples/mcp/github-agent">
+    Explore repositories with natural language
+  </Card>
+  <Card title="Custom MCP Server" icon="server" href="/examples/mcp/custom-server">
+    Build your own MCP server
+  </Card>
+</CardGroup>

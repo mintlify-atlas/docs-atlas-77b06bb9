@@ -1,0 +1,282 @@
+---
+title: Finance Agent
+description: AI-powered finance agent for real-time stock data, market analysis, and financial insights
+---
+
+## Overview
+
+The Finance Agent is a powerful AI-powered finance assistant built with the Agno framework that provides real-time financial data, stock analysis, and market insights using natural language queries. It combines YFinance for financial data and DuckDuckGo for web search to deliver comprehensive market intelligence.
+
+<Card title="Key Features" icon="sparkles">
+  - Real-time stock prices and historical data
+  - Financial analysis with analyst recommendations
+  - Web search for latest financial news
+  - Interactive web UI via Agno Playground
+  - Structured output with tables and bullet points
+</Card>
+
+## Tech Stack
+
+<CardGroup cols={2}>
+  <Card title="Framework" icon="cube">
+    Agno - Modern AI agent framework
+  </Card>
+  <Card title="LLM Model" icon="brain">
+    Meta Llama-3.3-70B-Instruct via Nebius
+  </Card>
+  <Card title="Financial Data" icon="chart-line">
+    YFinance - Yahoo Finance API wrapper
+  </Card>
+  <Card title="Web Search" icon="magnifying-glass">
+    DuckDuckGo - Privacy-focused search
+  </Card>
+</CardGroup>
+
+## Prerequisites
+
+<Steps>
+  <Step title="Python 3.10+">
+    Ensure you have Python 3.10 or higher installed on your system.
+  </Step>
+  <Step title="Nebius API Key">
+    Get your API key from [Nebius Token Factory](https://dub.sh/AIStudio)
+  </Step>
+  <Step title="Internet Connection">
+    Required for real-time financial data and market information.
+  </Step>
+</Steps>
+
+## Installation
+
+<Steps>
+  <Step title="Clone the Repository">
+    ```bash
+    git clone https://github.com/Arindam200/awesome-ai-apps.git
+    cd awesome-ai-apps/simple_ai_agents/finance_agent
+    ```
+  </Step>
+  
+  <Step title="Install Dependencies">
+    Using pip:
+    ```bash
+    pip install -r requirements.txt
+    ```
+    
+    Or using uv (recommended):
+    ```bash
+    uv sync
+    ```
+  </Step>
+  
+  <Step title="Configure Environment">
+    Create a `.env` file with your API key:
+    ```bash
+    NEBIUS_API_KEY=your_nebius_api_key_here
+    ```
+  </Step>
+</Steps>
+
+## Implementation
+
+### Agent Configuration
+
+The finance agent is configured with specialized tools and instructions for financial analysis:
+
+```python
+from agno.agent import Agent
+from agno.models.nebius import Nebius
+from agno.tools.yfinance import YFinanceTools
+from agno.tools.duckduckgo import DuckDuckGoTools
+from agno.playground import Playground, serve_playground_app
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Create the AI finance agent
+agent = Agent(
+    name="xAI Finance Agent",
+    model=Nebius(
+        id="meta-llama/Llama-3.3-70B-Instruct",
+        api_key=os.getenv("NEBIUS_API_KEY")
+    ),
+    tools=[
+        DuckDuckGoTools(), 
+        YFinanceTools(
+            stock_price=True, 
+            analyst_recommendations=True, 
+            stock_fundamentals=True
+        )
+    ],
+    instructions=[
+        "Always use tables to display financial/numerical data.",
+        "For text data use bullet points and small paragraphs."
+    ],
+    show_tool_calls=True,
+    markdown=True,
+)
+
+# UI for finance agent
+app = Playground(agents=[agent]).get_app()
+
+if __name__ == "__main__":
+    serve_playground_app("xai_finance_agent:app", reload=True)
+```
+
+### Available Tools
+
+The agent has access to these specialized tools:
+
+<AccordionGroup>
+  <Accordion title="YFinance Tools">
+    **Stock Price**: Real-time and historical stock prices
+    
+    **Analyst Recommendations**: Buy/sell/hold recommendations from financial analysts
+    
+    **Stock Fundamentals**: P/E ratios, market cap, revenue, earnings, and more
+  </Accordion>
+  
+  <Accordion title="DuckDuckGo Tools">
+    **Web Search**: Search for latest financial news and market information
+    
+    **Privacy-focused**: No tracking or personal data collection
+  </Accordion>
+</AccordionGroup>
+
+## Usage
+
+<Steps>
+  <Step title="Run the Application">
+    ```bash
+    python main.py
+    ```
+    The application will start and be available at `http://localhost:8000`.
+  </Step>
+  
+  <Step title="Ask Financial Questions">
+    Interact with the finance agent using natural language queries.
+  </Step>
+</Steps>
+
+### Example Queries
+
+Here are example queries you can try with the finance agent:
+
+<CodeGroup>
+```text Stock Price
+What's the current stock price of Apple?
+```
+
+```text Analyst Recommendations
+Show me analyst recommendations for Tesla
+```
+
+```text Financial News
+Get the latest financial news about cryptocurrency
+```
+
+```text Fundamentals
+What are the fundamentals of Microsoft stock?
+```
+
+```text Comparison
+Compare the performance of Google and Amazon stocks
+```
+
+```text Market Cap
+What's the market cap of NVIDIA?
+```
+</CodeGroup>
+
+## Features in Detail
+
+### Real-time Stock Data
+
+Query current stock prices, historical data, and market trends for any publicly traded company.
+
+```text
+"What's the current price of AAPL stock?"
+"Show me Tesla's stock performance over the last month"
+```
+
+### Financial Analysis
+
+Access analyst recommendations and comprehensive fundamental analysis:
+
+```text
+"Show me analyst recommendations for TSLA"
+"What's the P/E ratio of Amazon?"
+"Get the latest earnings report for Apple"
+```
+
+### Market Intelligence
+
+Stay updated with the latest financial news and market information:
+
+```text
+"Get the latest news about Bitcoin"
+"What's happening in the tech stock market today?"
+```
+
+<Note>
+  The agent uses DuckDuckGo for web searches, ensuring privacy-focused results without tracking.
+</Note>
+
+## Security & Privacy
+
+<Card title="Best Practices" icon="shield">
+  - **API Keys**: Store securely in environment variables, never commit to version control
+  - **No Data Storage**: The agent doesn't store your queries or personal data
+  - **Privacy**: Uses DuckDuckGo for web searches (no tracking)
+</Card>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="API Key Error">
+    Ensure your `NEBIUS_API_KEY` is correctly set in the `.env` file and the key is valid.
+  </Accordion>
+  
+  <Accordion title="Port Already in Use">
+    The application will automatically find an available port if the default is busy.
+  </Accordion>
+  
+  <Accordion title="Network Issues">
+    Ensure you have a stable internet connection for real-time data access.
+  </Accordion>
+  
+  <Accordion title="Module Import Errors">
+    Verify all dependencies are installed correctly:
+    ```bash
+    pip install -r requirements.txt
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Configuration Options
+
+The agent can be customized with different settings:
+
+| Option | Description | Default |
+|--------|-------------|----------|
+| `model` | LLM model to use | Meta Llama-3.3-70B-Instruct |
+| `show_tool_calls` | Display tool calls in UI | `True` |
+| `markdown` | Enable markdown formatting | `True` |
+| `instructions` | Custom instructions for the agent | Tables for numbers, bullets for text |
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Explore Agno" icon="book" href="https://www.agno.com/">
+    Learn more about the Agno framework
+  </Card>
+  <Card title="YFinance Docs" icon="chart-line" href="https://pypi.org/project/yfinance/">
+    Explore YFinance capabilities
+  </Card>
+  <Card title="Nebius Token Factory" icon="bolt" href="https://dub.sh/AIStudio">
+    Get started with Nebius AI
+  </Card>
+  <Card title="Advanced Agents" icon="rocket">
+    Build more complex multi-agent systems
+  </Card>
+</CardGroup>

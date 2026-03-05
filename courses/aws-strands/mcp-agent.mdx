@@ -1,0 +1,467 @@
+---
+title: 'Lesson 04: MCP Agent'
+description: 'Extend agent capabilities with external tools using Model Context Protocol'
+icon: 'plug'
+---
+
+# Extending Agents with External Tools (MCP)
+
+In this lesson, you'll learn how to make your agent dramatically more powerful by connecting it to external tool servers using the **Model Context Protocol (MCP)**.
+
+MCP allows an agent to dynamically discover and use new tools without requiring any changes to its own code. We'll connect our agent to public servers that provide tools for searching AWS documentation, web search, and accommodation booking, turning our general-purpose agent into a specialized expert.
+
+## What You'll Learn
+
+<CardGroup cols={2}>
+  <Card title="Dynamic Tool Discovery" icon="magnifying-glass">
+    How agents discover and use capabilities at runtime
+  </Card>
+  <Card title="Multi-Server Integration" icon="server">
+    Connecting to multiple MCP servers simultaneously
+  </Card>
+  <Card title="Real-time Data Access" icon="clock">
+    Using external tools to access current information
+  </Card>
+  <Card title="Error Handling" icon="shield-exclamation">
+    Robust error handling for external connections
+  </Card>
+</CardGroup>
+
+## Key Concepts
+
+### 1. MCP Client (`MCPClient`)
+
+The bridge between your agent and external tool servers. It's configured to start servers using `uvx` or `npx`, which downloads and runs packages without manual installation.
+
+```python
+mcp_client = MCPClient(
+    lambda: stdio_client(
+        StdioServerParameters(
+            command="uvx",
+            args=["awslabs.aws-documentation-mcp-server@latest"]
+        )
+    )
+)
+```
+
+### 2. Dynamic Tool Discovery
+
+The magic happens inside the `with mcp_client:` block. The client:
+
+1. Starts the server process
+2. Connects to it via stdio
+3. Discovers available tools using `mcp_client.list_tools_sync()`
+4. Manages the server lifecycle
+
+### 3. Agent with Dynamic Tools
+
+Tools fetched from servers are passed directly to the `Agent` constructor. The agent learns about tools and their functions at runtime, without needing prior knowledge.
+
+### 4. Tool-Powered Expertise
+
+When asked questions, the agent's LLM brain:
+
+- Sees available tools from connected servers
+- Intelligently decides which tools to use
+- Finds accurate, up-to-date information
+- Avoids relying on potentially outdated training data
+
+## Prerequisites
+
+<AccordionGroup>
+  <Accordion title="Required Environment Variables">
+    ```bash
+    # For the language model
+    NEBIUS_API_KEY="your_nebius_api_key"
+    
+    # For web search capabilities (multiple_mcp.py)
+    EXA_API_KEY="your_exa_api_key"
+    ```
+  </Accordion>
+  
+  <Accordion title="Installation">
+    ```bash
+    # Install dependencies
+    pip install strands mcp python-dotenv
+    
+    # Or with uv (faster)
+    uv pip install strands mcp python-dotenv
+    ```
+  </Accordion>
+  
+  <Accordion title="System Requirements">
+    - Python 3.10+
+    - Node.js (for npx-based MCP servers)
+    - Internet connection (for downloading MCP servers)
+  </Accordion>
+</AccordionGroup>
+
+## Implementation: Single MCP Server
+
+### Step 1: Import Dependencies
+
+```python
+import os
+from dotenv import load_dotenv
+from mcp import StdioServerParameters, stdio_client
+from strands import Agent
+from strands.models.litellm import LiteLLMModel
+from strands.tools.mcp import MCPClient
+
+load_dotenv()
+```
+
+### Step 2: Validate API Key
+
+```python
+nebius_api_key = os.getenv("NEBIUS_API_KEY")
+if not nebius_api_key:
+    raise ValueError("NEBIUS_API_KEY environment variable is required")
+```
+
+### Step 3: Configure the Model
+
+```python
+model = LiteLLMModel(
+    client_args={"api_key": nebius_api_key},
+    model_id="nebius/deepseek-ai/DeepSeek-V3-0324",
+)
+```
+
+### Step 4: Set Up MCP Client
+
+```python
+# Set up MCP client to connect to AWS documentation server
+mcp_client = MCPClient(
+    lambda: stdio_client(
+        StdioServerParameters(
+            command="uvx",
+            args=["awslabs.aws-documentation-mcp-server@latest"]
+        )
+    )
+)
+```
+
+<Note>
+The `uvx` command automatically downloads and runs the MCP server package. No manual installation needed!
+</Note>
+
+### Step 5: Create Agent with MCP Tools
+
+```python
+# Create agent with AWS documentation tools
+with mcp_client:
+    aws_tools = mcp_client.list_tools_sync()
+    print(f"Successfully loaded {len(aws_tools)} tools from the MCP server.")
+    
+    agent = Agent(
+        model=model,
+        tools=aws_tools,
+        system_prompt=(
+            "You are an expert on Amazon Web Services. "
+            "Use the provided tools to answer questions about AWS services "
+            "based on the official documentation. Always provide accurate, "
+            "up-to-date information from the AWS docs."
+        ),
+    )
+    
+    # Query the agent
+    user_query = "What is the maximum invocation payload size for AWS Lambda?"
+    print("\n--- Querying AWS Documentation ---")
+    print(f"User Query: {user_query}\n")
+    
+    response = agent(user_query)
+    
+    print("--- Agent Response ---")
+    print(response)
+```
+
+## Running the Example
+
+<Steps>
+  <Step title="Set up environment">
+    Create a `.env` file:
+    ```bash
+    NEBIUS_API_KEY=your_api_key_here
+    ```
+  </Step>
+  
+  <Step title="Install dependencies">
+    ```bash
+    pip install strands mcp python-dotenv
+    ```
+  </Step>
+  
+  <Step title="Run the script">
+    ```bash
+    python main.py
+    ```
+  </Step>
+</Steps>
+
+## Expected Output
+
+```
+Successfully loaded 3 tools from the MCP server.
+
+--- Querying AWS Documentation ---
+User Query: What is the maximum invocation payload size for AWS Lambda?
+
+--- Agent Response ---
+According to the AWS Lambda documentation, the maximum invocation payload 
+size (request and response) is 6 MB for synchronous invocations and 256 KB 
+for asynchronous invocations.
+```
+
+<Check>
+The agent used the MCP tools to search the AWS documentation and provided an accurate, up-to-date answer!
+</Check>
+
+## Multiple MCP Servers
+
+You can connect to multiple MCP servers simultaneously to give your agent access to diverse tools.
+
+### Implementation
+
+```python
+import os
+from dotenv import load_dotenv
+from mcp import StdioServerParameters, stdio_client
+from strands import Agent
+from strands.models.litellm import LiteLLMModel
+from strands.tools.mcp import MCPClient
+
+load_dotenv()
+
+# Validate required environment variables
+required_vars = ["NEBIUS_API_KEY", "EXA_API_KEY"]
+missing_vars = [var for var in required_vars if not os.getenv(var)]
+if missing_vars:
+    raise ValueError(f"Missing required variables: {', '.join(missing_vars)}")
+
+model = LiteLLMModel(
+    client_args={"api_key": os.getenv("NEBIUS_API_KEY")},
+    model_id="nebius/deepseek-ai/DeepSeek-V3-0324",
+)
+
+# MCP Client 1: Web search
+web_search_client = MCPClient(
+    lambda: stdio_client(
+        StdioServerParameters(
+            command="npx",
+            args=["-y", "@modelcontextprotocol/server-exa"],
+            env={"EXA_API_KEY": os.getenv("EXA_API_KEY")}
+        )
+    )
+)
+
+# MCP Client 2: Accommodation booking
+accommodation_client = MCPClient(
+    lambda: stdio_client(
+        StdioServerParameters(
+            command="uvx",
+            args=["mcp-server-accommodation"]
+        )
+    )
+)
+
+# Combine tools from multiple servers
+with web_search_client, accommodation_client:
+    web_tools = web_search_client.list_tools_sync()
+    accommodation_tools = accommodation_client.list_tools_sync()
+    
+    all_tools = web_tools + accommodation_tools
+    print(f"Loaded {len(all_tools)} tools from {2} MCP servers")
+    
+    agent = Agent(
+        model=model,
+        tools=all_tools,
+        system_prompt="You are a helpful travel assistant with access to web search and accommodation booking tools.",
+    )
+    
+    # Example queries
+    queries = [
+        "What's the fastest way to get to Barcelona from London?",
+        "What listings are available in Cape Town for 2 people for 3 nights?"
+    ]
+    
+    for query in queries:
+        print(f"\n--- Query: {query} ---")
+        response = agent(query)
+        print(f"Response: {response}\n")
+```
+
+## Benefits of MCP
+
+<CardGroup cols={2}>
+  <Card title="Extensibility" icon="puzzle-piece">
+    Add new capabilities without code changes
+  </Card>
+  <Card title="Maintainability" icon="wrench">
+    Update tools on servers, agents gain new abilities instantly
+  </Card>
+  <Card title="Modularity" icon="cubes">
+    Mix and match tools from different servers
+  </Card>
+  <Card title="Real-time Data" icon="bolt">
+    Access current information from external sources
+  </Card>
+  <Card title="Specialization" icon="graduation-cap">
+    Transform general agents into domain experts
+  </Card>
+  <Card title="Reusability" icon="recycle">
+    Share MCP servers across multiple agents
+  </Card>
+</CardGroup>
+
+## Available MCP Servers
+
+Here are some popular MCP servers you can use:
+
+<AccordionGroup>
+  <Accordion title="AWS Documentation">
+    ```python
+    # Search official AWS documentation
+    command="uvx"
+    args=["awslabs.aws-documentation-mcp-server@latest"]
+    ```
+  </Accordion>
+  
+  <Accordion title="Web Search (Exa)">
+    ```python
+    # Semantic web search
+    command="npx"
+    args=["-y", "@modelcontextprotocol/server-exa"]
+    env={"EXA_API_KEY": "your_key"}
+    ```
+  </Accordion>
+  
+  <Accordion title="GitHub">
+    ```python
+    # Access GitHub repositories and issues
+    command="npx"
+    args=["-y", "@modelcontextprotocol/server-github"]
+    env={"GITHUB_PERSONAL_ACCESS_TOKEN": "your_token"}
+    ```
+  </Accordion>
+  
+  <Accordion title="File System">
+    ```python
+    # Read and write files
+    command="npx"
+    args=["-y", "@modelcontextprotocol/server-filesystem", "/allowed/path"]
+    ```
+  </Accordion>
+  
+  <Accordion title="Database">
+    ```python
+    # Query databases
+    command="npx"
+    args=["-y", "@modelcontextprotocol/server-postgres"]
+    env={"DATABASE_URL": "postgresql://..."}
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Error Handling
+
+```python
+import logging
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+try:
+    # Validate configuration
+    if not os.getenv("NEBIUS_API_KEY"):
+        raise ValueError("NEBIUS_API_KEY is required")
+    
+    # Set up MCP client
+    with mcp_client:
+        tools = mcp_client.list_tools_sync()
+        logger.info(f"Loaded {len(tools)} tools")
+        
+        # Create and use agent
+        agent = Agent(model=model, tools=tools)
+        response = agent(query)
+        
+except ConnectionError as e:
+    logger.error(f"Failed to connect to MCP server: {e}")
+except ValueError as e:
+    logger.error(f"Configuration error: {e}")
+except Exception as e:
+    logger.error(f"Unexpected error: {e}")
+```
+
+## Try It Yourself
+
+<AccordionGroup>
+  <Accordion title="Experiment 1: Add More Servers">
+    Connect to the GitHub MCP server:
+    ```python
+    github_client = MCPClient(
+        lambda: stdio_client(
+            StdioServerParameters(
+                command="npx",
+                args=["-y", "@modelcontextprotocol/server-github"],
+                env={"GITHUB_PERSONAL_ACCESS_TOKEN": os.getenv("GITHUB_TOKEN")}
+            )
+        )
+    )
+    ```
+  </Accordion>
+  
+  <Accordion title="Experiment 2: Custom System Prompts">
+    Tailor the system prompt for specific use cases:
+    ```python
+    system_prompt = """
+    You are a DevOps expert with access to AWS documentation and GitHub.
+    When answering questions:
+    1. First check AWS docs for service information
+    2. Then search GitHub for implementation examples
+    3. Provide complete, actionable answers
+    """
+    ```
+  </Accordion>
+  
+  <Accordion title="Experiment 3: Inspect Available Tools">
+    See what tools are available:
+    ```python
+    with mcp_client:
+        tools = mcp_client.list_tools_sync()
+        for tool in tools:
+            print(f"Tool: {tool.name}")
+            print(f"Description: {tool.description}")
+            print(f"Parameters: {tool.input_schema}\n")
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## What You Learned
+
+<Check>
+- How to connect agents to MCP servers for dynamic tool discovery
+- How to use `MCPClient` to manage external tool servers
+- How to combine tools from multiple MCP servers
+- How to handle errors in MCP connections
+- How to transform general agents into specialized experts
+</Check>
+
+## Next Steps
+
+Your agent can now access external tools! But what if you need human oversight for critical decisions? In the next lesson, you'll learn how to implement human-in-the-loop patterns where agents can pause and request human approval.
+
+<Card title="Lesson 05: Human-in-the-Loop" icon="hand" href="/courses/aws-strands/human-in-the-loop">
+  Learn how to add human approval and oversight to your agent workflows
+</Card>
+
+## Resources
+
+<CardGroup cols={2}>
+  <Card title="Video Tutorial" icon="youtube" href="https://www.youtube.com/playlist?list=PLMZM1DAlf0Lrc43ZtUXAwYu9DhnqxzRKZ">
+    Watch Lesson 04 on YouTube
+  </Card>
+  <Card title="MCP Documentation" icon="book" href="https://modelcontextprotocol.io/">
+    Learn more about Model Context Protocol
+  </Card>
+</CardGroup>

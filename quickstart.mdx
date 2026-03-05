@@ -1,80 +1,284 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick Start
+description: Get up and running with your first AI agent in under 5 minutes
 ---
 
-## Get started in three steps
+# Quick Start Guide
 
-Get your documentation site running locally and make your first customization.
+This guide will walk you through running your first AI agent example. We'll use the **Agno HackerNews Analysis** agent as it's simple, well-documented, and demonstrates core AI agent concepts.
 
-### Step 1: Set up your local environment
+## What You'll Build
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+By the end of this guide, you'll have a working AI agent that can:
 
-### Step 2: Deploy your changes
+- Analyze trending topics on HackerNews
+- Track user engagement patterns
+- Provide insights about tech trends
+- Answer questions about tech news in natural language
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+<Steps>
+  <Step title="Clone the Repository">
+    First, clone the Awesome AI Apps repository to your local machine:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```bash
+    git clone https://github.com/Arindam200/awesome-ai-apps.git
+    cd awesome-ai-apps
+    ```
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    <Note>
+      The repository contains 70+ examples. For this quickstart, we'll focus on just one.
+    </Note>
+  </Step>
 
-### Step 3: Go live
+  <Step title="Navigate to the Agno Starter Project">
+    Change into the Agno starter agent directory:
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    ```bash
+    cd starter_ai_agents/agno_starter
+    ```
 
-## Next steps
+    This project contains:
+    - `main.py` - The main agent code
+    - `requirements.txt` - Python dependencies
+    - `.env.example` - Template for environment variables
+    - `README.md` - Detailed project documentation
+  </Step>
 
-Now that you have your docs running, explore these key features:
+  <Step title="Set Up Your API Key">
+    This agent uses **Nebius Token Factory** for AI inference. You'll need to get a free API key:
+
+    1. Visit [Nebius Token Factory](https://studio.nebius.ai/)
+    2. Sign up for a free account
+    3. Generate an API key from your dashboard
+
+    Then, create your `.env` file:
+
+    ```bash
+    cp .env.example .env
+    ```
+
+    Edit `.env` and add your API key:
+
+    ```bash
+    NEBIUS_API_KEY=your_actual_api_key_here
+    ```
+
+    <Warning>
+      Never commit your `.env` file to version control. It's already in `.gitignore` for your safety.
+    </Warning>
+  </Step>
+
+  <Step title="Install Dependencies">
+    Install the required Python packages. We recommend using `uv` for faster installs, but `pip` works too:
+
+    <CodeGroup>
+    ```bash Using uv (Recommended)
+    uv sync
+    ```
+
+    ```bash Using pip
+    pip install -r requirements.txt
+    ```
+    </CodeGroup>
+
+    <Note>
+      `uv` is a fast Python package installer. Install it with: `pip install uv`
+    </Note>
+  </Step>
+
+  <Step title="Run Your First Agent">
+    Start the agent:
+
+    ```bash
+    python main.py
+    ```
+
+    You should see output like this:
+
+    ```
+    🤖 Tech News Analyst is ready!
+
+    I can help you with:
+    1. Top stories and trends on HackerNews
+    2. Detailed analysis of specific topics
+    3. User engagement patterns
+    4. Tech industry insights
+
+    Type 'exit' to quit or ask me anything about tech news!
+
+    You:
+    ```
+  </Step>
+
+  <Step title="Try Example Queries">
+    Now you can interact with the agent! Try these example queries:
+
+    ```
+    What are the most discussed topics on HackerNews today?
+    ```
+
+    ```
+    Analyze the engagement patterns in the top stories
+    ```
+
+    ```
+    What tech trends are emerging from recent discussions?
+    ```
+
+    The agent will use the HackerNews API to fetch data and provide intelligent analysis using the Nebius AI model.
+
+    Type `exit` when you're done to quit the agent.
+  </Step>
+</Steps>
+
+## Understanding the Code
+
+Let's look at the key components of this agent. Here's the main code from `main.py`:
+
+```python
+from agno.agent import Agent
+from agno.tools.hackernews import HackerNewsTools
+from agno.models.nebius import Nebius
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Create the agent with tools and model
+agent = Agent(
+    name="Tech News Analyst",
+    instructions=[INSTRUCTIONS],  # System prompt defining behavior
+    tools=[HackerNewsTools()],     # HackerNews API integration
+    show_tool_calls=True,          # Show when tools are called
+    model=Nebius(
+        id="Qwen/Qwen3-30B-A3B",
+        api_key=os.getenv("NEBIUS_API_KEY")
+    ),
+    markdown=True,                  # Format output as markdown
+)
+
+# Interactive loop
+while True:
+    user_input = input("\nYou: ").strip()
+    if user_input.lower() == 'exit':
+        break
+    agent.print_response(user_input)
+```
+
+### Key Concepts
 
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Agent" icon="robot">
+    The core `Agent` class orchestrates the LLM, tools, and instructions
+  </Card>
+  <Card title="Tools" icon="wrench">
+    `HackerNewsTools()` gives the agent access to the HackerNews API
+  </Card>
+  <Card title="Model" icon="brain">
+    `Nebius` provides the AI inference using Qwen3-30B model
+  </Card>
+  <Card title="Instructions" icon="book-open">
+    System prompt that defines the agent's personality and capabilities
+  </Card>
 </CardGroup>
 
+## Next Steps
+
+Congratulations! You've successfully run your first AI agent. Here's what to explore next:
+
+### Try More Examples
+
+<CardGroup cols={2}>
+  <Card title="Finance Agent" icon="chart-line" href="/examples/simple/finance-agent">
+    Build an agent that tracks stock prices and market data
+  </Card>
+  <Card title="AWS Strands Course" icon="graduation-cap" href="/courses/aws-strands-overview">
+    Complete 8-lesson course on building production agents
+  </Card>
+  <Card title="MCP Agents" icon="plug" href="/categories/mcp-agents">
+    Learn to integrate external tools via Model Context Protocol
+  </Card>
+  <Card title="RAG Applications" icon="database" href="/categories/rag-applications">
+    Build document Q&A systems with retrieval augmentation
+  </Card>
+</CardGroup>
+
+### Customize Your Agent
+
+Try modifying the agent to fit your needs:
+
+1. **Change the model**: Replace `Qwen/Qwen3-30B-A3B` with other models available on Nebius
+2. **Add more tools**: Combine `HackerNewsTools` with `DuckDuckGoTools` or `YFinanceTools`
+3. **Modify instructions**: Update the system prompt to change the agent's behavior
+4. **Enable memory**: Uncomment `memory=True` for context retention across conversations
+
+### Explore Different Frameworks
+
+The repository includes examples using 10+ different frameworks:
+
+```bash
+# Try OpenAI Agents SDK
+cd starter_ai_agents/openai_agents_sdk
+
+# Try AWS Strands
+cd starter_ai_agents/aws_strands_starter
+
+# Try LangChain + LangGraph
+cd starter_ai_agents/langchain_langgraph_starter
+```
+
+Each project has its own `README.md` with specific setup instructions.
+
+## Common Issues
+
+<AccordionGroup>
+  <Accordion title="ImportError: No module named 'agno'">
+    Make sure you've installed dependencies:
+    ```bash
+    pip install -r requirements.txt
+    ```
+    Or if using `uv`:
+    ```bash
+    uv sync
+    ```
+  </Accordion>
+
+  <Accordion title="API Key Error">
+    Ensure your `.env` file exists and contains a valid `NEBIUS_API_KEY`:
+    ```bash
+    NEBIUS_API_KEY=your_actual_api_key_here
+    ```
+    Don't use quotes around the key.
+  </Accordion>
+
+  <Accordion title="Python Version Error">
+    This project requires Python 3.10 or higher. Check your version:
+    ```bash
+    python --version
+    ```
+    If needed, use `python3.10` or `python3.11` instead of `python`.
+  </Accordion>
+
+  <Accordion title="Tool Calls Not Showing">
+    Make sure `show_tool_calls=True` is set in the Agent configuration. This displays when the agent uses tools like the HackerNews API.
+  </Accordion>
+</AccordionGroup>
+
+## Getting Help
+
+If you run into issues:
+
+1. Check the project's `README.md` for specific instructions
+2. Review the [Prerequisites](/prerequisites) page for system requirements
+3. Open an issue on [GitHub](https://github.com/Arindam200/awesome-ai-apps/issues)
+4. Join the community discussions
+
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  Each of the 70+ examples has its own detailed README with setup instructions, usage examples, and technical details.
 </Note>
+
+## Ready to Build?
+
+Now that you've run your first agent, explore the full collection of examples to find patterns that match your use case. Every project is designed to be a starting point you can customize and extend.
+
+Happy building! 🚀

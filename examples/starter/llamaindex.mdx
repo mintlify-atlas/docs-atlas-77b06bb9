@@ -1,0 +1,276 @@
+---
+title: LlamaIndex Task Manager
+description: Build intelligent agents with LlamaIndex's ReAct pattern and custom function tools
+---
+
+A task management assistant built with LlamaIndex that demonstrates the ReAct agent pattern with custom function tools. Uses Nebius AI for intelligent task analysis and time calculations.
+
+## Features
+
+- ReAct agent pattern with LlamaIndex
+- Custom function tools for task management
+- Duration analysis and productivity tracking
+- Task estimation capabilities
+- Easy-to-extend architecture
+
+## Prerequisites
+
+- Python 3.10 or higher
+- Nebius API key from [Nebius Token Factory](https://studio.nebius.ai/)
+
+## Installation
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/Arindam200/awesome-ai-apps.git
+    cd starter_ai_agents/llamaindex_starter
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    <CodeGroup>
+      ```bash pip
+      pip install -r requirements.txt
+      ```
+
+      ```bash uv (recommended)
+      uv sync
+      ```
+    </CodeGroup>
+  </Step>
+
+  <Step title="Configure environment">
+    Create a `.env` file and add your Nebius API key:
+    ```bash
+    NEBIUS_API_KEY=your_api_key_here
+    ```
+  </Step>
+</Steps>
+
+## Implementation
+
+### Custom Function Tools
+
+Create function tools for task management:
+
+```python main.py
+from llama_index.core.tools import FunctionTool
+from datetime import datetime
+
+def calculate_task_duration(start_time: str, end_time: str) -> str:
+    """Calculate the duration between two times in HH:MM format"""
+    try:
+        start = datetime.strptime(start_time, "%H:%M")
+        end = datetime.strptime(end_time, "%H:%M")
+        duration = end - start
+        hours = duration.seconds // 3600
+        minutes = (duration.seconds % 3600) // 60
+        return f"{hours} hours and {minutes} minutes"
+    except ValueError:
+        return "Invalid time format. Please use HH:MM format."
+
+def estimate_task_completion(tasks: int, time_per_task: int) -> str:
+    """Estimate total time needed to complete a number of tasks"""
+    total_minutes = tasks * time_per_task
+    hours = total_minutes // 60
+    minutes = total_minutes % 60
+    return f"{hours} hours and {minutes} minutes"
+
+def calculate_productivity(tasks_completed: int, total_time: int) -> str:
+    """Calculate tasks completed per hour
+    Args:
+        tasks_completed: Number of tasks completed
+        total_time: Total time in minutes
+    Returns:
+        String showing tasks per hour
+    """
+    if total_time <= 0:
+        return "Cannot calculate productivity with zero or negative time"
+    if tasks_completed < 0:
+        return "Cannot calculate productivity with negative tasks"
+    
+    # Convert total_time to hours for the calculation
+    hours = total_time / 60
+    tasks_per_hour = tasks_completed / hours
+    return f"{tasks_per_hour:.2f} tasks per hour"
+
+# Create tools
+duration_tool = FunctionTool.from_defaults(fn=calculate_task_duration)
+estimate_tool = FunctionTool.from_defaults(fn=estimate_task_completion)
+productivity_tool = FunctionTool.from_defaults(fn=calculate_productivity)
+```
+
+### ReAct Agent Setup
+
+```python main.py
+from llama_index.core.agent import ReActAgent
+from llama_index.llms.nebius import NebiusLLM
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+# Create the agent
+agent = ReActAgent.from_tools(
+    [duration_tool, estimate_tool, productivity_tool],
+    llm=NebiusLLM(
+        model="Qwen/Qwen3-235B-A22B",
+        api_key=os.getenv("NEBIUS_API_KEY")
+    ),
+    verbose=True,
+)
+```
+
+### Usage Example
+
+```python main.py
+print("\nTask Management Assistant")
+print("------------------------")
+
+response = agent.chat(
+    "If I worked from 09:00 to 17:00 and completed 8 tasks, what was my productivity rate?"
+)
+print("\nResponse:", response)
+```
+
+## Usage
+
+Run the agent:
+
+```bash
+python main.py
+```
+
+### Example Queries
+
+Try these queries with your task management assistant:
+
+- "If I worked from 09:00 to 17:00 and completed 8 tasks, what was my productivity rate?"
+- "How long will it take to complete 3 tasks that each take 45 minutes?"
+- "Calculate the duration between 09:00 and 17:00"
+- "I need to complete 10 tasks, each taking 30 minutes. How long will it take?"
+
+## Technical Details
+
+### ReAct Pattern
+
+The agent uses LlamaIndex's ReAct (Reasoning and Acting) pattern:
+
+1. **Reason**: Analyze the user's query
+2. **Act**: Select and execute appropriate tools
+3. **Observe**: Process tool results
+4. **Repeat**: Continue until task is complete
+
+<CardGroup cols={2}>
+  <Card title="LlamaIndex" icon="circle-nodes">
+    Agent framework with ReAct pattern
+  </Card>
+  <Card title="Nebius AI" icon="brain">
+    Qwen/Qwen3-235B-A22B model
+  </Card>
+  <Card title="Function Tools" icon="wrench">
+    Custom task management functions
+  </Card>
+  <Card title="Python datetime" icon="clock">
+    Time calculations and formatting
+  </Card>
+</CardGroup>
+
+## Extending the Agent
+
+### Add New Tools
+
+Create additional function tools:
+
+```python
+def prioritize_tasks(tasks: list, deadline: str) -> str:
+    """Prioritize tasks based on deadline and complexity"""
+    # Your implementation
+    return prioritized_list
+
+priority_tool = FunctionTool.from_defaults(fn=prioritize_tasks)
+
+agent = ReActAgent.from_tools(
+    [duration_tool, estimate_tool, productivity_tool, priority_tool],
+    llm=NebiusLLM(model="Qwen/Qwen3-235B-A22B", api_key=os.getenv("NEBIUS_API_KEY")),
+    verbose=True,
+)
+```
+
+### Customize LLM Settings
+
+```python
+llm = NebiusLLM(
+    model="Qwen/Qwen3-235B-A22B",
+    api_key=os.getenv("NEBIUS_API_KEY"),
+    temperature=0.7,
+    max_tokens=1000,
+)
+```
+
+### Add Structured Output
+
+```python
+from pydantic import BaseModel
+
+class TaskAnalysis(BaseModel):
+    total_duration: str
+    productivity_rate: float
+    recommendations: list[str]
+
+# Use structured output in your agent
+```
+
+## Architecture
+
+```mermaid
+graph TD
+    A[User Query] --> B[ReAct Agent]
+    B --> C{Tool Selection}
+    C -->|Duration| D[calculate_task_duration]
+    C -->|Estimation| E[estimate_task_completion]
+    C -->|Productivity| F[calculate_productivity]
+    D --> G[Tool Result]
+    E --> G
+    F --> G
+    G --> H{Complete?}
+    H -->|No| C
+    H -->|Yes| I[Final Response]
+```
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Tool Design">
+    - Keep tools focused on single responsibilities
+    - Provide clear docstrings for tool functions
+    - Include input validation and error handling
+    - Return structured, parseable results
+  </Accordion>
+
+  <Accordion title="Agent Configuration">
+    - Use verbose mode during development
+    - Choose appropriate models for your use case
+    - Set reasonable temperature and token limits
+    - Test with various query types
+  </Accordion>
+
+  <Accordion title="Error Handling">
+    - Validate input formats in tool functions
+    - Provide helpful error messages
+    - Handle edge cases (zero values, negative numbers)
+    - Log errors for debugging
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="RAG with LlamaIndex" href="/examples/rag/llamaindex" icon="database">
+    Build retrieval-augmented generation apps
+  </Card>
+  <Card title="Multi-Agent Systems" href="/guides/patterns/multi-agent" icon="users">
+    Create complex agent workflows
+  </Card>
+</CardGroup>

@@ -1,0 +1,470 @@
+---
+title: RouteLLM Chat
+description: Intelligent AI chat with automatic model routing between cost-effective and high-performance models
+---
+
+## Overview
+
+RouteLLM Chat is an intelligent AI chat application that automatically routes queries between cost-effective and high-performance models using RouteLLM. Experience cost-optimized conversations with automatic model selection that balances performance and cost.
+
+<img src="https://raw.githubusercontent.com/Arindam200/awesome-ai-apps/main/simple_ai_agents/llm_router/image.png" alt="RouteLLM Chat" />
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Intelligent Routing" icon="route">
+    Automatically selects the most appropriate model for each query
+  </Card>
+  <Card title="Cost Optimization" icon="dollar-sign">
+    Routes simple queries to cheaper models, saving costs
+  </Card>
+  <Card title="Performance Balance" icon="scale-balanced">
+    Complex queries use high-performance models for quality
+  </Card>
+  <Card title="Transparent" icon="eye">
+    See which model handled each query with color-coded badges
+  </Card>
+  <Card title="Modern UI" icon="window">
+    Beautiful Streamlit interface with gradient styling
+  </Card>
+  <Card title="Chat History" icon="clock-rotate-left">
+    Maintains conversation context across messages
+  </Card>
+</CardGroup>
+
+## How RouteLLM Works
+
+RouteLLM uses a **Model Forwarding (MF)** router that intelligently distributes queries:
+
+<Steps>
+  <Step title="Query Analysis">
+    Analyzes incoming queries to determine complexity and requirements
+  </Step>
+  
+  <Step title="Model Selection">
+    Routes simple queries to the weak model (cost-effective) and complex queries to the strong model (high-performance)
+  </Step>
+  
+  <Step title="Response Generation">
+    Selected model processes the query and generates a response
+  </Step>
+  
+  <Step title="Transparent Feedback">
+    Returns response with model information for transparency
+  </Step>
+</Steps>
+
+## Tech Stack
+
+<CardGroup cols={2}>
+  <Card title="RouteLLM" icon="route">
+    Intelligent model routing library
+  </Card>
+  <Card title="Streamlit" icon="window">
+    Modern web interface framework
+  </Card>
+  <Card title="GPT-4o-mini" icon="brain">
+    OpenAI's strong model for complex tasks
+  </Card>
+  <Card title="Llama 3.1 70B" icon="bolt">
+    Meta's model via Nebius for cost-effective responses
+  </Card>
+</CardGroup>
+
+## Prerequisites
+
+<CardGroup cols={2}>
+  <Card title="Python 3.11+" icon="python">
+    Python 3.11 or higher required
+  </Card>
+  <Card title="OpenAI API Key" icon="key">
+    [Get your key](https://platform.openai.com/api-keys)
+  </Card>
+  <Card title="Nebius API Key" icon="key">
+    [Get your key](https://studio.nebius.ai/)
+  </Card>
+</CardGroup>
+
+## Installation
+
+<Steps>
+  <Step title="Clone the Repository">
+    ```bash
+    git clone https://github.com/Arindam200/awesome-llm-apps.git
+    cd awesome-llm-apps/simple_ai_agents/llm_router
+    ```
+  </Step>
+  
+  <Step title="Install Dependencies">
+    Using uv (recommended):
+    ```bash
+    uv sync
+    ```
+    
+    Or using pip:
+    ```bash
+    pip install -e .
+    ```
+  </Step>
+  
+  <Step title="Configure Environment">
+    Create a `.env` file:
+    ```env
+    OPENAI_API_KEY=your_openai_api_key_here
+    NEBIUS_API_KEY=your_nebius_api_key_here
+    ```
+  </Step>
+</Steps>
+
+## Implementation
+
+### RouteLLM Controller Setup
+
+The core of the application uses RouteLLM's Controller:
+
+```python
+import os
+from dotenv import load_dotenv
+from routellm.controller import Controller
+
+load_dotenv()
+
+# Initialize RouteLLM client
+def get_routellm_client():
+    nebius_api_key = os.getenv("NEBIUS_API_KEY")
+    openai_api_key = os.getenv("OPENAI_API_KEY")
+    
+    if not nebius_api_key or not openai_api_key:
+        return None
+    
+    # Create controller with model routing
+    client = Controller(
+        routers=["mf"],  # Model Forwarding router
+        strong_model="gpt-4o-mini",
+        weak_model="meta-llama/Meta-Llama-3.1-70B-Instruct",
+    )
+    return client
+```
+
+### Streamlit Interface
+
+The application uses Streamlit for the user interface:
+
+```python
+import streamlit as st
+
+st.set_page_config(
+    page_title="RouteLLM Chat", 
+    layout="wide", 
+    page_icon="🤖"
+)
+
+# Chat input and response handling
+if prompt := st.chat_input("Type your message here..."):
+    # Add user message to history
+    st.session_state.messages.append({
+        "role": "user", 
+        "content": prompt
+    })
+    
+    # Get RouteLLM client
+    client = get_routellm_client()
+    
+    # Generate response
+    response = client.chat.completions.create(
+        model="router-mf-0.11593",
+        messages=st.session_state.messages
+    )
+    
+    # Display response with model badge
+    message_content = response.choices[0].message.content
+    model_name = getattr(response, "model", "Unknown")
+    
+    st.session_state.messages.append({
+        "role": "assistant",
+        "content": message_content,
+        "model": model_name
+    })
+```
+
+## Usage
+
+<Steps>
+  <Step title="Run the Application">
+    ```bash
+    streamlit run main.py
+    ```
+    The app will open at `http://localhost:8501`
+  </Step>
+  
+  <Step title="Configure API Keys">
+    Enter your OpenAI and Nebius API keys in the sidebar, then click "Save API Keys"
+  </Step>
+  
+  <Step title="Start Chatting">
+    Type your message in the chat input at the bottom
+  </Step>
+  
+  <Step title="View Responses">
+    See responses with model badges indicating which model handled the query:
+    - **Blue Badge**: GPT-4o-mini (strong model)
+    - **Purple Badge**: Nebius Llama (weak model)
+  </Step>
+  
+  <Step title="Clear Chat">
+    Use the "Clear Chat" button to start a new conversation
+  </Step>
+</Steps>
+
+## Example Queries
+
+Try these queries to see RouteLLM in action:
+
+<Tabs>
+  <Tab title="Simple Queries">
+    These are likely routed to the Nebius Llama (cost-effective):
+    
+    ```text
+    What is the capital of France?
+    ```
+    
+    ```text
+    Explain photosynthesis in one sentence
+    ```
+    
+    ```text
+    List three benefits of exercise
+    ```
+  </Tab>
+  
+  <Tab title="Complex Queries">
+    These are likely routed to GPT-4o-mini (high-performance):
+    
+    ```text
+    Write a detailed analysis comparing Python and JavaScript 
+    for web development, including pros and cons of each
+    ```
+    
+    ```text
+    Explain quantum computing concepts and their practical 
+    applications in today's technology landscape
+    ```
+    
+    ```text
+    Create a comprehensive marketing strategy for a tech 
+    startup targeting enterprise customers
+    ```
+  </Tab>
+</Tabs>
+
+## Model Configuration
+
+The application uses two models with different capabilities:
+
+### Strong Model: GPT-4o-mini
+
+<Card title="OpenAI GPT-4o-mini" icon="brain">
+  **Purpose:** Complex reasoning and nuanced tasks
+  
+  **Characteristics:**
+  - High accuracy and quality
+  - Better at complex reasoning
+  - Higher cost per token
+  - Used for complex queries
+  
+  **API:** OpenAI Platform
+</Card>
+
+### Weak Model: Meta Llama 3.1 70B
+
+<Card title="Meta Llama 3.1 70B Instruct" icon="bolt">
+  **Purpose:** Cost-effective responses for simple queries
+  
+  **Characteristics:**
+  - Fast inference
+  - Lower cost per token
+  - Good for straightforward tasks
+  - Accessed via Nebius Token Factory
+  
+  **API:** Nebius Token Factory
+</Card>
+
+## Router Configuration
+
+RouteLLM supports multiple routing strategies:
+
+| Router | Description | Use Case |
+|--------|-------------|----------|
+| `mf` | Model Forwarding | Automatically routes based on complexity |
+| `sw-ranking` | Sliding Window Ranking | Routes based on historical performance |
+| `causal-llm` | Causal LLM Router | Uses smaller LLM to predict best model |
+| `random` | Random Router | For testing and comparison |
+
+<Note>
+  This implementation uses the `mf` (Model Forwarding) router with model ID `router-mf-0.11593`.
+</Note>
+
+## Customization
+
+### Change Models
+
+Modify the models in `main.py`:
+
+```python
+client = Controller(
+    routers=["mf"],
+    strong_model="gpt-4o-mini",  # Change to any OpenAI model
+    weak_model="meta-llama/Meta-Llama-3.1-70B-Instruct",  # Change model
+)
+```
+
+### Adjust Router
+
+Experiment with different routing strategies:
+
+```python
+client = Controller(
+    routers=["sw-ranking"],  # Try different router
+    strong_model="gpt-4o-mini",
+    weak_model="meta-llama/Meta-Llama-3.1-70B-Instruct",
+)
+```
+
+### Custom Styling
+
+Update model badge colors in the Streamlit code:
+
+```python
+model_badge_color = (
+    "#667eea" if "gpt" in model_name.lower() else "#764ba2"
+)
+```
+
+## Architecture
+
+<Steps>
+  <Step title="User Input">
+    User enters a message in the Streamlit chat interface
+  </Step>
+  
+  <Step title="Message Processing">
+    Message is added to chat history and sent to RouteLLM
+  </Step>
+  
+  <Step title="Router Analysis">
+    RouteLLM Controller analyzes query complexity
+  </Step>
+  
+  <Step title="Model Selection">
+    Router selects appropriate model (strong or weak)
+  </Step>
+  
+  <Step title="API Call">
+    Query is sent to selected model's API endpoint
+  </Step>
+  
+  <Step title="Response Display">
+    Response is displayed with model information badge
+  </Step>
+</Steps>
+
+## Cost Optimization
+
+RouteLLM helps optimize costs by intelligently routing queries:
+
+<CardGroup cols={2}>
+  <Card title="Simple Queries" icon="arrow-down">
+    **Routed to:** Weak Model (Nebius Llama)
+    
+    **Cost:** Lower per token
+    
+    **Examples:** Facts, definitions, simple Q&A
+  </Card>
+  
+  <Card title="Complex Queries" icon="arrow-up">
+    **Routed to:** Strong Model (GPT-4o-mini)
+    
+    **Cost:** Higher per token
+    
+    **Examples:** Analysis, reasoning, creative tasks
+  </Card>
+</CardGroup>
+
+<Note>
+  Typical cost savings of 30-50% compared to always using the strong model, while maintaining quality for complex queries.
+</Note>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="API Key Errors">
+    **Error:** "Please configure your API keys"
+    
+    **Solution:**
+    1. Enter API keys in the sidebar
+    2. Click "Save API Keys" button
+    3. Verify keys are valid and have credits
+  </Accordion>
+  
+  <Accordion title="RouteLLM Initialization Failed">
+    **Possible Causes:**
+    - Invalid API keys
+    - Missing dependencies
+    - Network issues
+    
+    **Solution:**
+    1. Verify both API keys are set
+    2. Ensure all packages are installed: `uv sync`
+    3. Check internet connection
+  </Accordion>
+  
+  <Accordion title="Unexpected Routing">
+    **Issue:** Query routed to unexpected model
+    
+    **Note:** This is normal behavior. RouteLLM makes dynamic decisions based on query analysis. Even simple queries may go to the strong model if RouteLLM determines it's necessary.
+  </Accordion>
+  
+  <Accordion title="Import Errors">
+    **Error:** Module not found
+    
+    **Solution:**
+    ```bash
+    uv sync  # or pip install -e .
+    ```
+    Ensure Python 3.11+ is installed.
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Monitor Usage" icon="chart-line">
+    Track API usage and costs across both providers
+  </Card>
+  <Card title="Test Queries" icon="flask">
+    Test with various query types to understand routing behavior
+  </Card>
+  <Card title="Review Routing" icon="eye">
+    Monitor which model handles different query types
+  </Card>
+  <Card title="Adjust Models" icon="sliders">
+    Experiment with different model combinations for your use case
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="RouteLLM Docs" icon="book" href="https://github.com/RouteLLM/routellm">
+    Explore advanced RouteLLM features
+  </Card>
+  <Card title="Nebius Models" icon="bolt" href="https://console.nebius.ai/">
+    Browse available models on Nebius
+  </Card>
+  <Card title="OpenAI Platform" icon="openai" href="https://platform.openai.com/">
+    Explore OpenAI model options
+  </Card>
+  <Card title="Custom Routers" icon="code">
+    Build custom routing logic for your needs
+  </Card>
+</CardGroup>

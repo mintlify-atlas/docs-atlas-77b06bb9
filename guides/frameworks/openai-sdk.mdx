@@ -1,0 +1,652 @@
+---
+title: "OpenAI Agents SDK"
+description: "Build AI agents with OpenAI's official Agents SDK - async, tool-enabled agents with MCP integration"
+---
+
+## Overview
+
+The OpenAI Agents SDK is OpenAI's official framework for building autonomous agents. It provides async-first architecture, native tool support, and seamless Model Context Protocol (MCP) integration for external tool access.
+
+### When to Use OpenAI Agents SDK
+
+- **OpenAI-First Projects**: When using OpenAI models primarily
+- **MCP Integration**: Need to connect to external tools via Model Context Protocol
+- **Async Applications**: Building async-native agent systems
+- **GitHub/Database Integration**: Using MCP servers for GitHub, databases, etc.
+- **Custom Tool Servers**: Building agents that connect to custom MCP servers
+
+## Installation
+
+<CodeGroup>
+```bash pip
+pip install openai-agents
+pip install openai
+pip install python-dotenv
+```
+
+```bash requirements.txt
+openai-agents
+openai
+python-dotenv
+pydantic
+```
+</CodeGroup>
+
+### For MCP Support
+
+```bash
+# Install MCP dependencies
+pip install openai-agents[mcp]
+
+# Or install specific MCP servers via npm
+npx -y @modelcontextprotocol/server-github
+npx -y @modelcontextprotocol/server-sqlite
+```
+
+## Core Concepts
+
+### Agent
+
+The `Agent` class defines an autonomous agent with instructions, tools, and optional model configuration.
+
+```python
+from agents import Agent, function_tool
+
+@function_tool
+def send_email(to: str, subject: str, body: str):
+    """Send an email to a recipient."""
+    print(f"Sending email to {to}")
+    return {"status": "success"}
+
+agent = Agent(
+    name="Assistant",
+    instructions="You are a helpful assistant",
+    tools=[send_email],
+)
+```
+
+### Runner
+
+The `Runner` class executes agent interactions asynchronously:
+
+```python
+import asyncio
+from agents import Runner
+
+async def main():
+    result = await Runner.run(
+        starting_agent=agent,
+        input="Send an email to alice@example.com"
+    )
+    print(result.final_output)
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+### Model Providers
+
+Customize which models the agent uses:
+
+<CodeGroup>
+```python OpenAI Models (Default)
+from agents import Agent
+
+# Uses OpenAI by default
+agent = Agent(
+    name="Assistant",
+    instructions="You are helpful",
+)
+```
+
+```python Custom Provider (Nebius)
+from agents import (
+    Agent,
+    Model,
+    ModelProvider,
+    OpenAIChatCompletionsModel,
+)
+from openai import AsyncOpenAI
+import os
+
+class CustomModelProvider(ModelProvider):
+    def __init__(self, client: AsyncOpenAI):
+        self.client = client
+    
+    def get_model(self, model_name: str | None) -> Model:
+        return OpenAIChatCompletionsModel(
+            model=model_name,
+            openai_client=self.client
+        )
+
+# Create custom client
+client = AsyncOpenAI(
+    base_url="https://api.tokenfactory.nebius.com/v1",
+    api_key=os.getenv("NEBIUS_API_KEY")
+)
+
+provider = CustomModelProvider(client)
+
+# Use with RunConfig
+from agents import RunConfig
+
+result = await Runner.run(
+    agent,
+    "Your query",
+    run_config=RunConfig(model_provider=provider)
+)
+```
+</CodeGroup>
+
+*Source: [starter_ai_agents/openai_agents_sdk/main.py:32-46](~/workspace/source/starter_ai_agents/openai_agents_sdk/main.py)*
+
+### Tools
+
+Define tools using the `@function_tool` decorator:
+
+<Tabs>
+  <Tab title="Simple Tool">
+    ```python
+    from agents import function_tool
+
+    @function_tool
+    def calculate_sum(a: int, b: int) -> int:
+        """Add two numbers together.
+        
+        Args:
+            a: First number
+            b: Second number
+        
+        Returns:
+            Sum of a and b
+        """
+        return a + b
+
+    agent = Agent(
+        name="Calculator",
+        tools=[calculate_sum],
+        instructions="Help users with math"
+    )
+    ```
+  </Tab>
+  
+  <Tab title="API Integration Tool">
+    ```python
+    import resend
+    from agents import function_tool
+    import os
+
+    resend.api_key = os.getenv("RESEND_API_KEY")
+
+    @function_tool
+    def send_email(to: str, subject: str, body: str):
+        """Send an email using Resend API.
+        
+        Args:
+            to: Recipient email address
+            subject: Subject line
+            body: HTML content of the email
+        
+        Returns:
+            Dictionary with status and message ID
+        """
+        params = {
+            "from": "hi@yourdomain.com",
+            "to": [to],
+            "subject": subject,
+            "html": body,
+        }
+        try:
+            response = resend.Emails.send(params)
+            return {"status": "success", "message_id": response.get("id")}
+        except Exception as e:
+            return {"status": "error", "message": str(e)}
+    ```
+    
+    *Source: [starter_ai_agents/openai_agents_sdk/main.py:50-73](~/workspace/source/starter_ai_agents/openai_agents_sdk/main.py)*
+  </Tab>
+</Tabs>
+
+### MCP Integration
+
+Model Context Protocol enables agents to use external tools and services:
+
+```python
+import asyncio
+import os
+from agents import Agent, Runner, set_tracing_disabled
+from agents.mcp import MCPServer, MCPServerStdio
+from openai import AsyncOpenAI
+from dotenv import load_dotenv
+
+load_dotenv()
+set_tracing_disabled(disabled=True)
+
+async def main():
+    # Connect to GitHub MCP server
+    async with MCPServerStdio(
+        cache_tools_list=True,
+        params={
+            "command": "npx",
+            "args": [
+                "-y",
+                "@modelcontextprotocol/server-github"
+            ],
+            "env": {
+                "GITHUB_PERSONAL_ACCESS_TOKEN": os.environ["GITHUB_TOKEN"],
+            }
+        },
+    ) as server:
+        # Create agent with MCP server access
+        agent = Agent(
+            name="GitHub Assistant",
+            instructions="Analyze GitHub repositories",
+            mcp_servers=[server],
+        )
+        
+        result = await Runner.run(
+            starting_agent=agent,
+            input="List recent issues in owner/repo"
+        )
+        print(result.final_output)
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+*Based on: [mcp_ai_agents/mcp_starter/main.py:19-88](~/workspace/source/mcp_ai_agents/mcp_starter/main.py)*
+
+## Common Patterns
+
+### Pattern 1: Basic Async Agent
+
+Standard pattern for simple tool-using agents:
+
+```python
+from __future__ import annotations
+import asyncio
+import os
+from agents import (
+    Agent,
+    Runner,
+    function_tool,
+    set_tracing_disabled,
+)
+from dotenv import load_dotenv
+
+load_dotenv()
+set_tracing_disabled(disabled=True)
+
+@function_tool
+def greet_user(name: str) -> str:
+    """Greet a user by name."""
+    return f"Hello, {name}!"
+
+async def main():
+    agent = Agent(
+        name="Greeter",
+        instructions="Greet users warmly",
+        tools=[greet_user]
+    )
+    
+    result = await Runner.run(
+        agent,
+        "Greet Alice"
+    )
+    print(result.final_output)
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+### Pattern 2: Custom Model Provider
+
+Use alternative model providers (Nebius, Anthropic, etc.):
+
+<Steps>
+  <Step title="Create Custom Provider Class">
+    ```python
+    from agents import ModelProvider, Model, OpenAIChatCompletionsModel
+    from openai import AsyncOpenAI
+
+    class CustomModelProvider(ModelProvider):
+        def __init__(self, base_url: str, api_key: str):
+            self.client = AsyncOpenAI(
+                base_url=base_url,
+                api_key=api_key
+            )
+        
+        def get_model(self, model_name: str | None) -> Model:
+            return OpenAIChatCompletionsModel(
+                model=model_name,
+                openai_client=self.client
+            )
+    ```
+  </Step>
+  
+  <Step title="Initialize Provider">
+    ```python
+    provider = CustomModelProvider(
+        base_url="https://api.tokenfactory.nebius.com/v1",
+        api_key=os.getenv("NEBIUS_API_KEY")
+    )
+    ```
+  </Step>
+  
+  <Step title="Use with RunConfig">
+    ```python
+    from agents import RunConfig
+
+    result = await Runner.run(
+        agent,
+        "Your query",
+        run_config=RunConfig(model_provider=provider)
+    )
+    ```
+  </Step>
+</Steps>
+
+### Pattern 3: MCP Server Integration
+
+Connect to external tools via MCP:
+
+<CodeGroup>
+```python GitHub MCP
+async with MCPServerStdio(
+    params={
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-github"],
+        "env": {
+            "GITHUB_PERSONAL_ACCESS_TOKEN": os.environ["GITHUB_TOKEN"],
+        }
+    },
+) as github_server:
+    agent = Agent(
+        name="GitHub Assistant",
+        mcp_servers=[github_server],
+        instructions="Analyze GitHub data"
+    )
+    
+    result = await Runner.run(
+        agent,
+        "Find recent issues in owner/repo"
+    )
+```
+
+```python SQLite MCP
+async with MCPServerStdio(
+    params={
+        "command": "npx",
+        "args": ["-y", "@modelcontextprotocol/server-sqlite"],
+    },
+) as db_server:
+    agent = Agent(
+        name="Database Assistant",
+        mcp_servers=[db_server],
+        instructions="Query and analyze database"
+    )
+    
+    result = await Runner.run(
+        agent,
+        "Show me the schema of the users table"
+    )
+```
+
+```python Multiple MCP Servers
+async with MCPServerStdio(...) as github_server, \
+           MCPServerStdio(...) as db_server:
+    
+    agent = Agent(
+        name="Multi-Tool Assistant",
+        mcp_servers=[github_server, db_server],
+        instructions="Use GitHub and database tools as needed"
+    )
+```
+</CodeGroup>
+
+### Pattern 4: Multiple Queries
+
+Run multiple agent queries with proper parameter handling:
+
+```python
+async def run_query(agent: Agent, message: str):
+    print("\n" + "-" * 40)
+    print(f"Query: {message}")
+    result = await Runner.run(starting_agent=agent, input=message)
+    print(f"Result: {result.final_output}")
+
+async def main():
+    async with MCPServerStdio(...) as server:
+        agent = Agent(
+            name="GitHub Assistant",
+            mcp_servers=[server],
+            instructions="""
+            When using numeric parameters like per_page,
+            do not include quotes as they should be numbers.
+            """
+        )
+        
+        # Run multiple queries
+        queries = [
+            "List the most recent issue",
+            "Show the latest commit",
+            "Get repository stats",
+        ]
+        
+        for query in queries:
+            await run_query(agent, query)
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+*Based on: [mcp_ai_agents/mcp_starter/main.py:44-69](~/workspace/source/mcp_ai_agents/mcp_starter/main.py)*
+
+## Real Examples from Repository
+
+<CardGroup cols={2}>
+  <Card title="Email Assistant" icon="envelope" href="/examples/starter/openai-sdk">
+    Haiku-speaking agent that sends emails via Resend API
+  </Card>
+  
+  <Card title="GitHub MCP Agent" icon="github" href="/examples/mcp/github-agent">
+    Analyze repositories using GitHub MCP server
+  </Card>
+  
+  <Card title="Database MCP Agent" icon="database" href="/examples/mcp/database-agent">
+    Query databases via SQLite MCP server
+  </Card>
+  
+  <Card title="More MCP Examples" icon="plug" href="/categories/mcp-agents">
+    Explore more MCP integration examples
+  </Card>
+</CardGroup>
+
+## Configuration
+
+### Environment Variables
+
+```bash
+# .env file
+OPENAI_API_KEY=your_openai_api_key
+
+# Or for alternative providers
+NEBIUS_API_KEY=your_nebius_api_key
+
+# For MCP servers
+GITHUB_PERSONAL_ACCESS_TOKEN=your_github_token
+```
+
+### Agent Parameters
+
+<ParamField path="name" type="string" required>
+  Name of the agent
+</ParamField>
+
+<ParamField path="instructions" type="string" required>
+  System instructions for the agent
+</ParamField>
+
+<ParamField path="tools" type="list[Tool]" default="[]">
+  List of function tools available to the agent
+</ParamField>
+
+<ParamField path="mcp_servers" type="list[MCPServer]" default="[]">
+  MCP servers for external tool access
+</ParamField>
+
+<ParamField path="model" type="string">
+  Model name to use (defaults to provider's default)
+</ParamField>
+
+### RunConfig Parameters
+
+<ParamField path="model_provider" type="ModelProvider">
+  Custom model provider for alternative LLM services
+</ParamField>
+
+<ParamField path="max_turns" type="int">
+  Maximum conversation turns
+</ParamField>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Always Use Async">
+    The SDK is async-first. Use `asyncio.run()` for main execution:
+    
+    ```python
+    async def main():
+        result = await Runner.run(agent, "query")
+    
+    if __name__ == "__main__":
+        asyncio.run(main())
+    ```
+  </Accordion>
+  
+  <Accordion title="Disable Tracing in Production">
+    ```python
+    from agents import set_tracing_disabled
+    
+    set_tracing_disabled(disabled=True)
+    ```
+    Reduces noise in production logs.
+  </Accordion>
+  
+  <Accordion title="Clear Tool Docstrings">
+    The agent reads docstrings to understand tool usage:
+    
+    ```python
+    @function_tool
+    def search(query: str, max_results: int = 10) -> list:
+        """
+        Search for information.
+        
+        Args:
+            query: Search query string
+            max_results: Maximum number of results (default 10)
+        
+        Returns:
+            List of search results
+        """
+        ...
+    ```
+  </Accordion>
+  
+  <Accordion title="Handle MCP Lifecycle">
+    Use async context managers for MCP servers:
+    
+    ```python
+    async with MCPServerStdio(...) as server:
+        # Server is connected
+        agent = Agent(mcp_servers=[server])
+        result = await Runner.run(agent, "query")
+    # Server automatically disconnected
+    ```
+  </Accordion>
+  
+  <Accordion title="Type Hints for Parameters">
+    Include clear type hints in tool parameters:
+    
+    ```python
+    @function_tool
+    def process_data(
+        data: dict,  # Clear type
+        count: int,  # Not string!
+        enabled: bool
+    ) -> str:
+        ...
+    ```
+    
+    Note: Numeric parameters should be typed as `int` or `float`, not strings.
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="AsyncIO Runtime Errors">
+    If you see "RuntimeError: asyncio.run() cannot be called from a running event loop":
+    
+    ```python
+    # Don't do this in Jupyter/async context
+    asyncio.run(main())
+    
+    # Do this instead
+    await main()
+    ```
+  </Accordion>
+  
+  <Accordion title="MCP Server Not Found">
+    Ensure npm packages are accessible:
+    
+    ```bash
+    # Test MCP server directly
+    npx -y @modelcontextprotocol/server-github
+    
+    # If fails, install globally
+    npm install -g @modelcontextprotocol/server-github
+    ```
+  </Accordion>
+  
+  <Accordion title="Tool Not Called">
+    - Verify tool docstring is clear and descriptive
+    - Check function signature has proper type hints
+    - Ensure instructions mention when to use the tool
+    - Add examples in the instructions
+  </Accordion>
+  
+  <Accordion title="Custom Provider Not Working">
+    Verify OpenAI-compatible endpoint:
+    
+    ```python
+    # Test client directly
+    client = AsyncOpenAI(base_url=..., api_key=...)
+    response = await client.chat.completions.create(
+        model="model-name",
+        messages=[{"role": "user", "content": "test"}]
+    )
+    print(response)
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Explore MCP Servers" icon="plug">
+    Browse MCP examples in `mcp_ai_agents/` for GitHub, database, and custom server integration
+  </Card>
+  
+  <Card title="Build Custom MCP Server" icon="server">
+    Create your own MCP server to expose custom tools and APIs to agents
+  </Card>
+  
+  <Card title="Multi-Agent Systems" icon="users">
+    Combine multiple agents with different specializations
+  </Card>
+  
+  <Card title="Add Custom Providers" icon="cloud">
+    Integrate with Anthropic, Nebius, or other OpenAI-compatible services
+  </Card>
+</CardGroup>
