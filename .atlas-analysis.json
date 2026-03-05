@@ -1,0 +1,203 @@
+{
+  "projectType": "general",
+  "projectName": "Awesome AI Apps",
+  "projectDescription": "A comprehensive collection of 70+ practical examples, tutorials, and recipes for building powerful LLM-powered applications with various AI frameworks",
+  "theme": "maple",
+  "primaryColor": "#f42c44",
+  "lightColor": "#040404",
+  "darkColor": "#7c7c7c",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "prerequisites"
+            ]
+          },
+          {
+            "group": "Project Categories",
+            "pages": [
+              "categories/overview",
+              "categories/starter-agents",
+              "categories/simple-agents",
+              "categories/mcp-agents",
+              "categories/memory-agents",
+              "categories/rag-applications",
+              "categories/advanced-agents"
+            ]
+          },
+          {
+            "group": "Courses",
+            "pages": [
+              "courses/aws-strands-overview",
+              "courses/aws-strands/basic-agent",
+              "courses/aws-strands/session-management",
+              "courses/aws-strands/structured-output",
+              "courses/aws-strands/mcp-agent",
+              "courses/aws-strands/human-in-the-loop",
+              "courses/aws-strands/multi-agent-patterns",
+              "courses/aws-strands/observability",
+              "courses/aws-strands/guardrails"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Project Examples",
+        "groups": [
+          {
+            "group": "Starter Agents",
+            "pages": [
+              "examples/starter/agno-hackernews",
+              "examples/starter/openai-sdk",
+              "examples/starter/llamaindex",
+              "examples/starter/crewai",
+              "examples/starter/pydanticai",
+              "examples/starter/langchain-langgraph",
+              "examples/starter/aws-strands",
+              "examples/starter/camel-ai",
+              "examples/starter/dspy",
+              "examples/starter/google-adk"
+            ]
+          },
+          {
+            "group": "Simple Agents",
+            "pages": [
+              "examples/simple/finance-agent",
+              "examples/simple/newsletter-generator",
+              "examples/simple/calendar-assistant",
+              "examples/simple/web-automation",
+              "examples/simple/browser-agent",
+              "examples/simple/llm-router",
+              "examples/simple/database-chat"
+            ]
+          },
+          {
+            "group": "MCP Agents",
+            "pages": [
+              "examples/mcp/doc-mcp",
+              "examples/mcp/github-agent",
+              "examples/mcp/database-agent",
+              "examples/mcp/custom-server",
+              "examples/mcp/couchbase-server"
+            ]
+          },
+          {
+            "group": "Memory Agents",
+            "pages": [
+              "examples/memory/agno-memory",
+              "examples/memory/arxiv-researcher",
+              "examples/memory/blog-writing",
+              "examples/memory/social-media",
+              "examples/memory/job-search"
+            ]
+          },
+          {
+            "group": "RAG Applications",
+            "pages": [
+              "examples/rag/agentic-rag",
+              "examples/rag/agentic-rag-web-search",
+              "examples/rag/resume-optimizer",
+              "examples/rag/pdf-analyzer",
+              "examples/rag/chat-with-code"
+            ]
+          },
+          {
+            "group": "Advanced Agents",
+            "pages": [
+              "examples/advanced/deep-researcher",
+              "examples/advanced/candidate-analyzer",
+              "examples/advanced/job-finder",
+              "examples/advanced/trend-analyzer",
+              "examples/advanced/conference-talk-generator",
+              "examples/advanced/meeting-assistant"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Guides",
+        "groups": [
+          {
+            "group": "Frameworks",
+            "pages": [
+              "guides/frameworks/agno",
+              "guides/frameworks/openai-sdk",
+              "guides/frameworks/langchain",
+              "guides/frameworks/crewai",
+              "guides/frameworks/aws-strands"
+            ]
+          },
+          {
+            "group": "Patterns",
+            "pages": [
+              "guides/patterns/multi-agent",
+              "guides/patterns/human-in-the-loop",
+              "guides/patterns/memory-systems",
+              "guides/patterns/mcp-integration",
+              "guides/patterns/rag-workflows"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "guides/development/api-keys",
+              "guides/development/environment-setup",
+              "guides/development/dependency-management",
+              "guides/development/best-practices"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Common Tools",
+            "pages": [
+              "api/tools/hackernews",
+              "api/tools/mcp-tools",
+              "api/tools/web-search",
+              "api/tools/database"
+            ]
+          },
+          {
+            "group": "Agent Configuration",
+            "pages": [
+              "api/configuration/agent-setup",
+              "api/configuration/model-providers",
+              "api/configuration/workflows"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "70+ practical AI application examples across 6 categories",
+    "Comprehensive AWS Strands course with 8 progressive lessons",
+    "Multi-agent systems and workflow patterns",
+    "Model Context Protocol (MCP) integrations",
+    "Memory-enabled agents with persistent context",
+    "RAG applications with vector databases",
+    "Support for 10+ AI frameworks (Agno, OpenAI SDK, LangChain, CrewAI, etc.)",
+    "Production-ready patterns with observability and guardrails"
+  ],
+  "publicApiSurface": [
+    "Starter Agents: Quick-start boilerplate for 13 different AI frameworks",
+    "Simple Agents: 14 practical single-purpose agents",
+    "MCP Agents: 12 examples using Model Context Protocol",
+    "Memory Agents: 12 agents with persistent memory capabilities",
+    "RAG Applications: 11 retrieval-augmented generation examples",
+    "Advanced Agents: 14 complex multi-agent workflows",
+    "AWS Strands Course: 8-lesson progressive course",
+    "Agent Tools: HackerNews, GitHub, Web Search, Database integrations",
+    "Multi-Agent Patterns: Orchestrator, Swarm, Graph, Workflow",
+    "Memory Systems: GibsonAI Memori integration"
+  ]
+}
